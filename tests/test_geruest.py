@@ -59,6 +59,9 @@ def test_etl_laeuft(capsys, monkeypatch):
                  "xg_xa_streuung", "profil_tabelle"):
         monkeypatch.setattr(etl.grafiken, name, lambda *a: None)
 
+    monkeypatch.setattr(etl.load, "exporttabellen", lambda d: {"spiele": leer})
+    monkeypatch.setattr(etl.load, "speichere", lambda t: {"spiele": 1})
+
     etl.main()
     ausgabe = capsys.readouterr().out
     for schritt in ("Extract", "Transform", "DQ", "Kennzahlen", "Grafiken", "Load"):

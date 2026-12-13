@@ -147,7 +147,7 @@ Extract → Transform → Datenqualität → Kennzahlen → Grafiken → Load
 | Datenqualität | `analyse/dq.py` | 12 Prüfregeln, Abbruch bei schweren Fehlern |
 | Kennzahlen | `analyse/kennzahlen.py` | fachlich definierte Messgrößen (siehe unten) |
 | Grafiken | `analyse/grafiken.py` | Visualisierungen mit mplsoccer, Ausgabe nach `docs/` |
-| Load | `analyse/load.py` | Export als CSV und SQLite *(folgt)* |
+| Load | `analyse/load.py` | Export als CSV und SQLite (siehe *Ergebnisdaten*) |
 
 Alle Annahmen und Schwellenwerte stehen zentral in [`analyse/config.py`](analyse/config.py).
 
@@ -319,6 +319,30 @@ Alle Spielerwerte werden zusätzlich **pro 90 Minuten** angegeben (Saisonsumme �
 weil kleine Stichproben extreme Werte erzeugen. In der Profiltabelle zeigt die Farbe den
 **Rang im Kader** je Kennzahl, damit Spalten mit unterschiedlichen Größenordnungen
 (0,05 npxG vs. 20 Pressures) vergleichbar sind. Torhüter sind dort ausgenommen.
+
+## Ergebnisdaten (CSV und SQLite)
+
+`etl.py` schreibt am Ende zehn flache Tabellen – jede als CSV in `output/` und als Tabelle in
+`output/leverkusen_2023_24.sqlite`. Die CSV-Dateien lassen sich direkt in Tableau Public
+öffnen; die SQLite-Datei erlaubt SQL-Abfragen über alle Tabellen. Bei jedem Lauf werden beide
+neu geschrieben, damit sie immer zum Code passen.
+
+| Tabelle | Eine Zeile = | Wichtige Spalten |
+|---|---|---|
+| `spiele` | ein Spiel (34) | `match_id`, `spieltag`, `datum`, `gegner`, `heim`, `tore`, `gegentore`, `ergebnis` (S/U/N) |
+| `spielminuten` | Spieler × Spiel (beide Teams) | `minuten`, `startelf`, `hauptposition`, `platzverweis` |
+| `spielerprofile` | ein Leverkusen-Spieler | Saisonwerte und `*_p90` (nur ab 900 Minuten) |
+| `aktionen` | Pass, Ballführung, Schuss oder Pressure von Leverkusen | `x`, `y`, `end_x`, `end_y`, `drittel`, `kanal`, `progressiv`, `gegenpressing`, `xg`, `tor` |
+| `ppda_spiele` | ein Spiel | `gegnerpaesse_zone`, `defensivaktionen_zone`, `ppda`, `ppda_gegner` |
+| `ballgewinne` | ein Ballgewinn | `x`, `y`, `drittel`, `kanal`, `spieler`, `high_turnover`, `mit_schuss` |
+| `zonen` | eine der 15 Zonen | Ballführungen, Pressures und Ballgewinne je Zone |
+| `passnetz_knoten` / `passnetz_kanten` | Spieler / Spielerpaar | Durchschnittsposition, Pässe zwischen zwei Spielern |
+| `dq_bericht` | eine DQ-Regel | `status`, `beschreibung`, `details` |
+
+**Verknüpfung:** über `match_id` (Spiel) und `player_id` (Spieler). Koordinaten in
+StatsBomb-Yards (120 × 80), Leverkusen spielt immer von links nach rechts.
+**PPDA nie mitteln:** Den Saisonwert bildet man als `SUM(gegnerpaesse_zone) /
+SUM(defensivaktionen_zone)` – genauso wie die Pipeline (13,79).
 
 ## Ausführen
 

@@ -3,9 +3,7 @@
 Aufruf:  .venv/bin/python etl.py
 """
 
-from analyse import config, dq, extract, grafiken, kennzahlen, transform
-
-OFFENE_SCHRITTE = ["Load"]
+from analyse import config, dq, extract, grafiken, kennzahlen, load, transform
 
 
 def main() -> None:
@@ -86,8 +84,11 @@ def main() -> None:
     grafiken.profil_tabelle(profile, pfade[7])
     print(f"  5. Grafiken: {len(pfade)} Dateien in docs/")
 
-    for nr, schritt in enumerate(OFFENE_SCHRITTE, start=6):
-        print(f"  {nr}. {schritt}: noch nicht umgesetzt")
+    # 6. Load
+    zeilen = load.speichere(load.exporttabellen(daten))
+    print(f"  6. Load: {len(zeilen)} Tabellen als CSV in output/ und in "
+          f"{config.SQLITE_PFAD.name} ("
+          + ", ".join(f"{n} {grafiken.zahl_de(z)}" for n, z in zeilen.items()) + ")")
 
 
 if __name__ == "__main__":

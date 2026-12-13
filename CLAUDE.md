@@ -55,8 +55,7 @@ data/cache/         Zwischengespeicherte StatsBomb-Daten (in .gitignore)
 5. Kennzahlen Spielaufbau (Passnetzwerk, Ballführungen nach Zonen)
 6. Kennzahlen Pressing (PPDA, Pressures, Gegenpressing, Ballgewinne/High Turnovers)
 7. Schlüsselspieler (Pro-90-Profile, xG, xA)
-8. Weitere Grafiken
-9. Load (CSV, SQLite für Tableau)
+8./9. Load (CSV, SQLite für Tableau) – Etappe 8 „Grafiken“ ist in 5–7 aufgegangen
 10. README und Abschluss
 
 ## Arbeitsregeln
