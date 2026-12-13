@@ -57,6 +57,7 @@ data/cache/         Zwischengespeicherte StatsBomb-Daten (in .gitignore)
 7. Schlüsselspieler (Pro-90-Profile, xG, xA)
 8./9. Load (CSV, SQLite für Tableau) – Etappe 8 „Grafiken“ ist in 5–7 aufgegangen
 10. README und Abschluss
+11. Vergleich mit den Gegnern (gleiche Kennzahlen für beide Seiten, ballbesitzbereinigt)
 
 ## Arbeitsregeln
 - **Nach jeder freigegebenen Etappe ein Commit** mit klarer deutscher Commit-Nachricht.

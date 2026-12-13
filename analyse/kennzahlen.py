@@ -517,3 +517,123 @@ def spielerprofile(saisonminuten: pd.DataFrame, torgefahr: pd.DataFrame,
                    "progressive_ballfuehrungen", "pressures", "ballgewinne"]:
         df[f"{spalte}_p90"] = pro_90(df[spalte], df["minuten"], df["ausreichend_minuten"]).round(2)
     return df.sort_values("npxg_plus_xa_p90", ascending=False, na_position="last").reset_index(drop=True)
+
+
+# --- Vergleich mit den Gegnern ----------------------------------------------------------
+
+# Kennzahlen des Teamvergleichs: (Spalte, Bezeichnung, Art, höher ist besser)
+# Art „pro_spiel“: Summe ÷ Anzahl Spiele; „quote“: Summe Zähler ÷ Summe Nenner.
+VERGLEICH_KENNZAHLEN = [
+    ("passanteil", "Passanteil (Ballbesitz)", "quote", True),
+    ("passquote", "Passquote", "quote", True),
+    ("progressive_paesse", "Progressive Pässe", "pro_spiel", True),
+    ("progressive_ballfuehrungen", "Progressive Ballführungen", "pro_spiel", True),
+    ("schuesse", "Schüsse", "pro_spiel", True),
+    ("npxg", "npxG", "pro_spiel", True),
+    ("tore", "Tore", "pro_spiel", True),
+    ("ppda", "PPDA (niedriger = mehr Pressing)", "quote", False),
+    ("pressures_je_100", "Pressures je 100 Gegnerpässe", "quote", True),
+    ("ballgewinne_je_100", "Ballgewinne je 100 Gegnerpässe", "quote", True),
+    ("high_turnovers", "High Turnovers", "pro_spiel", True),
+]
+
+# Zähler und Nenner der Quoten (für den Saisonwert Summe ÷ Summe)
+_QUOTEN = {
+    "passanteil": ("paesse_versucht", "paesse_beide"),
+    "passquote": ("paesse_angekommen", "paesse_versucht"),
+    "ppda": ("gegnerpaesse_zone", "defensivaktionen_zone"),
+    "pressures_je_100": ("pressures", "gegnerpaesse"),
+    "ballgewinne_je_100": ("ballgewinne", "gegnerpaesse"),
+}
+# Quoten, die als Wert je 100 angegeben werden
+_JE_100 = {"pressures_je_100", "ballgewinne_je_100"}
+
+
+def _teamwerte(spiel: pd.DataFrame, team: str) -> dict[str, float]:
+    """Zählwerte eines Teams in einem Spiel (Grundlage für den Teamvergleich)."""
+    ev = spiel[spiel["team"] == team]
+    aus_dem_spiel = (ev["type"] == "Pass") & ~ev["pass_type"].isin(config.AUSGESCHLOSSENE_PASSTYPEN)
+    schuesse = ev[ev["type"] == "Shot"]
+    elfmeter = schuesse["shot_type"] == "Penalty"
+    ppda = ppda_je_spiel(spiel, team).iloc[0]
+    gewinne = ballgewinne(spiel, team)
+    return {
+        "paesse_versucht": int(aus_dem_spiel.sum()),
+        "paesse_angekommen": int(ist_pass_aus_dem_spiel_angekommen(ev).sum()),
+        "progressive_paesse": int(ist_progressiver_pass(ev).sum()),
+        "progressive_ballfuehrungen": int(ist_progressive_ballfuehrung(ev).sum()),
+        "schuesse": len(schuesse),
+        "npxg": float(schuesse.loc[~elfmeter, "shot_statsbomb_xg"].sum()),
+        "tore": int((schuesse["shot_outcome"] == "Goal").sum() + (ev["type"] == "Own Goal For").sum()),
+        "gegnerpaesse_zone": int(ppda["gegnerpaesse"]),
+        "defensivaktionen_zone": int(ppda["defensivaktionen"]),
+        "pressures": int((ev["type"] == "Pressure").sum()),
+        "ballgewinne": len(gewinne),
+        "high_turnovers": int(gewinne["high_turnover"].sum()),
+    }
+
+
+def teamvergleich_je_spiel(events: pd.DataFrame, team: str = config.TEAM) -> pd.DataFrame:
+    """Dieselben Kennzahlen für ``team`` und seinen Gegner – eine Zeile je Spiel und Seite.
+
+    Spalte ``seite``: „team“ oder „gegner“; ``team_name``: Name des Teams.
+    Alle Kennzahlen folgen den Definitionen der Einzelfunktionen (progressive Pässe,
+    PPDA, Ballgewinne …), damit beide Seiten exakt gleich gemessen werden.
+
+    - **Passanteil:** eigene Pässe aus dem Spiel (versucht) ÷ Pässe beider Teams.
+      Näherung für den Ballbesitz – wer mehr passt, hat länger den Ball.
+    - **Passquote:** angekommene ÷ versuchte Pässe aus dem Spiel.
+    - **Tore:** Tore aus Schüssen plus Eigentore des Gegners.
+    - **Pressures / Ballgewinne je 100 Gegnerpässe:** ballbesitzbereinigt. Wer viel den Ball
+      hat, kann wenig pressen; absolute Zahlen würden das Team mit weniger Ballbesitz
+      bevorzugen. Bezugsgröße = Pässe des Gegners aus dem Spiel (versucht).
+    """
+    zeilen = []
+    for match_id, spiel in events.groupby("match_id"):
+        teams = sorted(set(spiel["team"].dropna()))
+        if team not in teams or len(teams) != 2:
+            continue
+        gegner = next(t for t in teams if t != team)
+        for seite, name in (("team", team), ("gegner", gegner)):
+            zeilen.append({"match_id": match_id, "seite": seite, "team_name": name,
+                           **_teamwerte(spiel, name)})
+    df = pd.DataFrame(zeilen)
+    df["paesse_beide"] = df.groupby("match_id")["paesse_versucht"].transform("sum")
+    df["gegnerpaesse"] = df["paesse_beide"] - df["paesse_versucht"]
+    for spalte, (zaehler, nenner) in _QUOTEN.items():
+        faktor = 100 if spalte in _JE_100 else 1
+        df[spalte] = (faktor * df[zaehler] / df[nenner].replace(0, np.nan)).round(3)
+    df["npxg"] = df["npxg"].round(2)
+    return df
+
+
+def teamvergleich_saison(je_spiel: pd.DataFrame) -> pd.DataFrame:
+    """Saisonvergleich: eine Zeile je Kennzahl mit Team- und Gegnerwert.
+
+    - Werte „pro_spiel“: Summe ÷ Anzahl Spiele; Quoten: Summe Zähler ÷ Summe Nenner
+      (wie beim PPDA-Saisonwert – sonst zählen Spiele mit kleinem Nenner zu stark).
+    - ``spiele_besser``: in wie vielen Spielen das Team besser war als der Gegner
+      (bei PPDA: niedriger). Gleichstand zählt nicht.
+
+    Spalten: kennzahl, bezeichnung, team, gegner, hoeher_besser, spiele_besser, spiele.
+    """
+    team = je_spiel[je_spiel["seite"] == "team"].set_index("match_id").sort_index()
+    gegner = je_spiel[je_spiel["seite"] == "gegner"].set_index("match_id").loc[team.index]
+    n = len(team)
+
+    def saisonwert(df, spalte, art):
+        if art == "quote":
+            zaehler, nenner = _QUOTEN[spalte]
+            return (100 if spalte in _JE_100 else 1) * df[zaehler].sum() / df[nenner].sum()
+        return df[spalte].sum() / n
+
+    zeilen = []
+    for spalte, bezeichnung, art, hoeher_besser in VERGLEICH_KENNZAHLEN:
+        differenz = team[spalte] - gegner[spalte]
+        besser = (differenz > 0) if hoeher_besser else (differenz < 0)
+        zeilen.append({"kennzahl": spalte, "bezeichnung": bezeichnung,
+                       "team": round(saisonwert(team, spalte, art), 3),
+                       "gegner": round(saisonwert(gegner, spalte, art), 3),
+                       "hoeher_besser": hoeher_besser,
+                       "spiele_besser": int(besser.sum()), "spiele": n})
+    return pd.DataFrame(zeilen)

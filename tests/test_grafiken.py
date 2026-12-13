@@ -117,3 +117,16 @@ def test_profil_tabelle_ohne_torhueter_und_kurzeinsaetze(tmp_path):
     namen = [t.get_text() for t in fig.axes[0].texts]
     assert {"Anna Sturm", "Ben Mitte", "Carl Abwehr"} <= set(namen)
     assert "Tim Tor" not in namen and "Kurz Einsatz" not in namen
+
+
+def test_vergleich_gegner(tmp_path):
+    saison = pd.DataFrame({
+        "kennzahl": ["passanteil", "npxg", "ppda"],
+        "bezeichnung": ["Passanteil", "npxG", "PPDA"],
+        "team": [0.627, 1.95, 13.8], "gegner": [0.373, 0.82, 17.5],
+        "hoeher_besser": [True, True, False], "spiele_besser": [28, 27, 23], "spiele": 34})
+    fig = grafiken.vergleich_gegner(saison, tmp_path / "v.png")
+    assert (tmp_path / "v.png").exists() and _quelle_auf(fig)
+    texte = [t.get_text() for t in fig.axes[0].texts]
+    assert {"63 %", "37 %", "1,95", "0,82", "13,8", "17,5"} <= set(texte)
+    assert "23 von 34" in texte

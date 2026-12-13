@@ -14,6 +14,7 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")                     # ohne Bildschirm rendern (Skript, Tests)
+import matplotlib.lines  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 from mplsoccer import Pitch  # noqa: E402
@@ -407,6 +408,73 @@ def profil_tabelle(profile: pd.DataFrame, pfad: Path) -> plt.Figure:
              "Farbe = Rang im Kader je Spalte (dunkel = Bestwert)",
              fontsize=11, color=TEXT_GRAU, ha="left", va="top")
     _fusszeile(fig, "Definitionen siehe README")
+
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(pfad, dpi=150, facecolor="white")
+    return fig
+
+
+FARBE_GEGNER = "#9a9a9a"
+
+# Darstellung der Werte im Teamvergleich: Kennzahl → (Format, Nachkommastellen)
+_VERGLEICH_FORMAT = {"passanteil": ("prozent", 0), "passquote": ("prozent", 0),
+                     "npxg": ("zahl", 2), "high_turnovers": ("zahl", 1)}
+
+
+def _vergleich_text(kennzahl: str, wert: float) -> str:
+    art, stellen = _VERGLEICH_FORMAT.get(kennzahl, ("zahl", 1))
+    return f"{zahl_de(wert * 100, stellen)} %" if art == "prozent" else zahl_de(wert, stellen)
+
+
+def vergleich_gegner(saison: pd.DataFrame, pfad: Path) -> plt.Figure:
+    """Leverkusen gegen die Gegner: Saisonwert je Kennzahl als Hantel-Diagramm.
+
+    Jede Zeile hat ihre eigene Skala (0 bis größerer Wert), weil die Kennzahlen
+    unterschiedliche Einheiten haben; die echten Werte stehen deshalb als Zahl daneben.
+    Rechts: in wie vielen Spielen Leverkusen besser war (bei PPDA: niedriger).
+    """
+    n = len(saison)
+    fig, ax = plt.subplots(figsize=(12, 0.55 * n + 2.8))
+    hoehe = 0.55 * n + 2.8
+    fig.subplots_adjust(left=0.27, right=0.80, top=1 - 1.75 / hoehe, bottom=0.7 / hoehe)
+
+    for i, r in enumerate(saison.itertuples()):
+        groesser = max(r.team, r.gegner)
+        pos_t, pos_g = r.team / groesser, r.gegner / groesser
+        ax.plot([0, 1], [i, i], color="#ececec", lw=1, zorder=1, solid_capstyle="round")
+        ax.plot([pos_t, pos_g], [i, i], color=LINIEN_FELD, lw=2, zorder=2)
+        ax.scatter([pos_g], [i], s=110, color=FARBE_GEGNER, edgecolors="white", linewidths=2, zorder=3)
+        ax.scatter([pos_t], [i], s=110, color=FARBE_TEAM, edgecolors="white", linewidths=2, zorder=4)
+        for pos, wert, andere in ((pos_t, r.team, pos_g), (pos_g, r.gegner, pos_t)):
+            rechts = pos >= andere
+            ax.annotate(_vergleich_text(r.kennzahl, wert), (pos, i),
+                        xytext=(9 if rechts else -9, 0), textcoords="offset points",
+                        ha="left" if rechts else "right", va="center", fontsize=10.5, color=TEXT,
+                        fontweight="bold" if wert == r.team else "normal")
+        ax.text(-0.03, i, r.bezeichnung, ha="right", va="center", fontsize=11, color=TEXT,
+                transform=ax.get_yaxis_transform())
+        ax.text(1.06, i, f"{r.spiele_besser} von {r.spiele}", ha="left", va="center",
+                fontsize=11, color=TEXT, transform=ax.get_yaxis_transform())
+
+    ax.text(1.06, -0.9, "Spiele, in denen\nLeverkusen besser war", ha="left", va="bottom",
+            fontsize=9.5, color=TEXT_GRAU, transform=ax.get_yaxis_transform())
+    ax.set_xlim(-0.12, 1.12)
+    ax.set_ylim(n - 0.5, -0.9)
+    ax.axis("off")
+
+    oben = 1 - 0.45 / hoehe
+    fig.text(0.02, oben, "Leverkusen gegen die Gegner – Saisonvergleich",
+             fontsize=17, color=TEXT, fontweight="bold", ha="left", va="top")
+    fig.text(0.02, oben - 0.5 / hoehe,
+             "Gleiche Definitionen für beide Seiten · Quoten als Summe ÷ Summe · "
+             "jede Zeile mit eigener Skala",
+             fontsize=11, color=TEXT_GRAU, ha="left", va="top")
+    for x, farbe, name in ((0.02, FARBE_TEAM, "Leverkusen"), (0.14, FARBE_GEGNER, "Gegner (Durchschnitt)")):
+        y = oben - 0.95 / hoehe
+        fig.add_artist(matplotlib.lines.Line2D([x + 0.006], [y], marker="o", markersize=9,
+                                               color=farbe, transform=fig.transFigure))
+        fig.text(x + 0.018, y, name, fontsize=10.5, color=TEXT, ha="left", va="center")
+    _fusszeile(fig, "Pressures und Ballgewinne je 100 Pässe des Gegners (ballbesitzbereinigt)")
 
     pfad.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(pfad, dpi=150, facecolor="white")

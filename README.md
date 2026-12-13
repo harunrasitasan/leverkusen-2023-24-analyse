@@ -18,6 +18,10 @@ Datenanalyse der Bundesliga-Saison 2023/24 von Bayer 04 Leverkusen (28 Siege, 6 
    er in 41 % der Fälle mit einem Schuss.
 4. **Mehr Tore als erwartet:** 78 Tore ohne Elfmeter aus 66,4 npxG. Boniface schafft die meiste
    eigene Torgefahr, Wirtz, Hofmann und Grimaldo die meisten Chancen für andere.
+5. **Überlegen in jedem Bereich:** Gegen die eigenen Gegner liegt Leverkusen bei allen elf
+   Vergleichskennzahlen vorn – bei npxG in 27 von 34 Spielen. Absolut pressten die Gegner mehr;
+   bereinigt um den Ballbesitz presst Leverkusen intensiver und gewinnt pro 100 Gegnerpässe
+   doppelt so viele Bälle.
 
 ## Fragestellungen
 
@@ -145,6 +149,28 @@ Besten – Torgefahr, Vorlagen, progressive Pässe und Ballführungen *und* viel
 **Frimpong** trägt den Ball (6,8 progressive Ballführungen pro 90), **Tapsoba, Xhaka und
 Palacios** eröffnen mit progressiven Pässen, die **Innenverteidiger und Sechser** gewinnen die
 meisten Bälle zurück. Die Offensivspieler (Adli, Wirtz, Hofmann) pressen am häufigsten.
+
+## Ergebnisse IV – Leverkusen gegen die Gegner
+
+![Leverkusen gegen die Gegner](docs/vergleich_gegner.png)
+
+Wie stark sind die Werte aus den Abschnitten I–III? Als Maßstab dienen die **Gegner in
+denselben 34 Spielen** – gemessen mit exakt denselben Definitionen.
+
+- **Ballbesitz und Aufbau:** Leverkusen spielt 63 % der Pässe (in 28 Spielen mehr als der
+  Gegner), mit 88 % statt 80 % Passquote. Progressive Pässe (47,2 zu 29,2) und progressive
+  Ballführungen (27,6 zu 15,0) liegen deutlich höher.
+- **Torgefahr:** 18,3 zu 8,6 Schüsse und 1,95 zu 0,82 npxG pro Spiel. Mehr npxG als der
+  Gegner hatte Leverkusen in 27 von 34 Spielen – weniger gegen Leipzig, Bayern, Hoffenheim,
+  Mainz, Frankfurt und zweimal gegen Stuttgart. Tore: 89 zu 24.
+- **Pressing – der Ballbesitz-Effekt:** Absolut pressten die Gegner mehr (195 zu 141 Pressures
+  pro Spiel), weil sie viel häufiger ohne Ball waren. **Bezogen auf 100 Pässe des Gegners**
+  presst Leverkusen intensiver (35,3 zu 29,1) und gewinnt doppelt so oft den Ball (9,8 zu 4,9).
+  Auch die PPDA (13,8 zu 17,5) und die High Turnovers (1,7 zu 1,0) sprechen für Leverkusen.
+
+**Lesart:** Leverkusen war nicht nur in einzelnen Bereichen stark, sondern in jedem gemessenen
+Bereich überlegen. Ohne Bereinigung hätte das Pressing schwächer gewirkt als das der Gegner –
+ein Beispiel, warum Kennzahlen am Ballbesitz gemessen werden sollten.
 
 ## Methodik
 
@@ -330,6 +356,27 @@ stammen aus den StatsBomb-Daten (`possession`).
   Chancen vor – anders als bei den progressiven Pässen, wo es um Raumgewinn im Spiel geht.
 - **Schlüsselpass:** Pass, auf den direkt ein Schuss folgt.
 
+### Teamvergleich
+
+- **Gleiche Messung:** Für jedes Spiel werden alle Kennzahlen zweimal berechnet – für Leverkusen
+  und für den Gegner, mit denselben Funktionen und Schwellen.
+- **Saisonwert:** Zählwerte als Summe ÷ 34 Spiele; Quoten (Passanteil, Passquote, PPDA, Werte
+  je 100 Gegnerpässe) als Summe ÷ Summe.
+- **„Spiele besser“:** Anzahl der Spiele, in denen Leverkusen den besseren Wert hatte (bei PPDA
+  den niedrigeren). Gleichstand zählt nicht. Das zeigt, ob ein Vorsprung konstant war oder nur
+  aus wenigen Ausreißerspielen stammt.
+- **Passanteil (Ballbesitz):** eigene Pässe aus dem Spiel ÷ Pässe beider Teams. So beschreibt es
+  ein StatsBomb-Artikel; laut dem Autor berechnet Opta den Ballbesitz ebenso.
+- **Je 100 Gegnerpässe:** Pressures und Ballgewinne geteilt durch die Pässe des Gegners aus dem
+  Spiel × 100. Ein Team mit viel Ballbesitz hat weniger Gelegenheit zu pressen; absolute Zahlen
+  würden es benachteiligen.
+- **Grenze:** Der „Gegner“ ist der Durchschnitt aller Teams **in ihren Spielen gegen
+  Leverkusen** – nicht der Ligadurchschnitt. Teams können gegen den Meister defensiver gespielt haben
+  als sonst.
+
+**Quelle (Ballbesitz über Passanteil):** StatsBomb, *Splitting Possession into Offense/Defense*:
+<https://blogarchive.statsbomb.com/articles/soccer/splitting-possession-into-offensedefense/>
+
 ### Pro-90-Profile
 
 Alle Spielerwerte werden zusätzlich **pro 90 Minuten** angegeben (Saisonsumme ÷ Spielminuten
@@ -340,9 +387,9 @@ weil kleine Stichproben extreme Werte erzeugen. In der Profiltabelle zeigt die F
 
 ## Grenzen der Analyse
 
-- **Eine Saison, ein Team:** Alle Vergleiche sind kaderintern. Ob 13,8 PPDA oder 47 progressive
-  Pässe pro Spiel viel sind, zeigt erst ein Vergleich mit anderen Bundesligisten – die Open Data
-  enthalten für 2023/24 aber nur die Spiele von Leverkusen.
+- **Eine Saison, ein Team:** Die Open Data enthalten für 2023/24 nur die 34 Spiele von
+  Leverkusen. Maßstab sind deshalb die Gegner in diesen Spielen (Ergebnisse IV), kein
+  Ligadurchschnitt; die Spielerprofile sind nur kaderintern vergleichbar.
 - **Event-Daten, keine Tracking-Daten:** Erfasst ist, was am Ball passiert. Laufwege ohne Ball,
   Abstände und Pressing-Strukturen ohne Ballaktion fehlen.
 - **Definitionen sind Entscheidungen:** Schwellen (30/15/10 m, 40 m, 900 Minuten, 60-%-Zone) und
@@ -354,7 +401,7 @@ weil kleine Stichproben extreme Werte erzeugen. In der Profiltabelle zeigt die F
 
 ## Ergebnisdaten (CSV und SQLite)
 
-`etl.py` schreibt am Ende zehn flache Tabellen – jede als CSV in `output/` und als Tabelle in
+`etl.py` schreibt am Ende zwölf flache Tabellen – jede als CSV in `output/` und als Tabelle in
 `output/leverkusen_2023_24.sqlite`. Die CSV-Dateien lassen sich direkt in Tableau Public
 öffnen; die SQLite-Datei erlaubt SQL-Abfragen über alle Tabellen. Bei jedem Lauf werden beide
 neu geschrieben, damit sie immer zum Code passen.
@@ -369,6 +416,8 @@ neu geschrieben, damit sie immer zum Code passen.
 | `ballgewinne` | ein Ballgewinn | `x`, `y`, `drittel`, `kanal`, `spieler`, `high_turnover`, `mit_schuss` |
 | `zonen` | eine der 15 Zonen | Ballführungen, Pressures und Ballgewinne je Zone |
 | `passnetz_knoten` / `passnetz_kanten` | Spieler / Spielerpaar | Durchschnittsposition, Pässe zwischen zwei Spielern |
+| `vergleich_spiele` | Spiel × Seite (Leverkusen/Gegner) | alle Vergleichskennzahlen mit Zählern und Nennern |
+| `vergleich_saison` | eine Vergleichskennzahl | `team`, `gegner`, `spiele_besser` |
 | `dq_bericht` | eine DQ-Regel | `status`, `beschreibung`, `details` |
 
 **Verknüpfung:** über `match_id` (Spiel) und `player_id` (Spieler). Koordinaten in
