@@ -479,3 +479,113 @@ def vergleich_gegner(saison: pd.DataFrame, pfad: Path) -> plt.Figure:
     pfad.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(pfad, dpi=150, facecolor="white")
     return fig
+
+
+def tore_nach_phase(phasen: pd.DataFrame, schluss: dict, pfad: Path) -> plt.Figure:
+    """Tore (nach oben, rot) und Gegentore (nach unten, grau) je Spielphase.
+
+    Der Kasten fasst die Schlussphase ab config.SCHLUSSPHASE_AB_MINUTE zusammen: Tore,
+    Gegentore und deren Punktwert (siehe kennzahlen.tore_mit_punktwert).
+    """
+    fig, ax = plt.subplots(figsize=(12, 7.2))
+    fig.subplots_adjust(top=0.80, bottom=0.14, left=0.04, right=0.98)
+    x = range(len(phasen))
+    ax.bar(x, phasen["tore"], width=0.62, color=FARBE_TEAM, zorder=2)
+    ax.bar(x, -phasen["gegentore"], width=0.62, color=FARBE_GEGNER, zorder=2)
+    for i, r in enumerate(phasen.itertuples()):
+        ax.text(i, r.tore + 0.4, str(r.tore), ha="center", va="bottom", fontsize=12,
+                color=TEXT, fontweight="bold")
+        ax.text(i, -r.gegentore - 0.4, str(r.gegentore), ha="center", va="top", fontsize=11,
+                color=TEXT_GRAU)
+        ax.text(i, -8.6, r.phase, ha="center", va="top", fontsize=10.5, color=TEXT)
+    ax.axhline(0, color=LINIEN_FELD, lw=1, zorder=1)
+    ax.axvline(3.5, color=LINIEN_FELD, lw=1, ls=(0, (3, 3)), zorder=1)
+    ax.text(1.5, 19.2, "1. Halbzeit", ha="center", fontsize=10, color=TEXT_GRAU)
+    ax.text(5.5, 19.2, "2. Halbzeit", ha="center", fontsize=10, color=TEXT_GRAU)
+    ax.text(-0.5, 0.6, "Tore ↑", ha="right", va="bottom", fontsize=10, color=TEXT_GRAU)
+    ax.text(-0.5, -0.6, "Gegentore ↓", ha="right", va="top", fontsize=10, color=TEXT_GRAU)
+    ax.set_xlim(-1.4, len(phasen) - 0.5)
+    ax.set_ylim(-10, 20.5)
+    ax.axis("off")
+
+    kasten = (f"Ab der {config.SCHLUSSPHASE_AB_MINUTE}. Minute: {schluss['spaete_tore']} Tore, "
+              f"{schluss['spaete_gegentore']} Gegentore\n"
+              f"Späte Tore brachten {schluss['punkte_durch_spaete_tore']:+d} Punkte "
+              f"in {schluss['spiele_mit_punkten_durch_spaete_tore']} Spielen,\n"
+              f"späte Gegentore kosteten {abs(schluss['punkte_durch_spaete_gegentore'])} Punkte")
+    ax.text(2.0, 15.5, kasten, ha="center", va="center", fontsize=11, color=TEXT, linespacing=1.5,
+            bbox={"boxstyle": "round,pad=0.7", "facecolor": "#f6f6f6", "edgecolor": LINIEN_FELD})
+
+    fig.text(0.04, 0.93, f"Spät gefährlich: {phasen['tore'].iloc[-1]} Tore in der Nachspielzeit, "
+                         f"{phasen['gegentore'].iloc[-1]} Gegentore",
+             fontsize=17, color=TEXT, fontweight="bold", ha="left")
+    fig.text(0.04, 0.875, "Tore und Gegentore von Leverkusen je Spielphase · „45.+“ und „90.+“ = "
+                          "Nachspielzeit · Eigentore des Gegners zählen als Tor",
+             fontsize=11, color=TEXT_GRAU, ha="left")
+    _fusszeile(fig, "Punktwert = Punkte nach dem Tor − Punkte davor")
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(pfad, dpi=150, facecolor="white")
+    return fig
+
+
+SPIELSTAND_ZEILEN = [
+    ("passanteil", "Passanteil (Ballbesitz)", "prozent"),
+    ("passquote", "Passquote", "prozent"),
+    ("progressive_paesse_p90", "Progressive Pässe pro 90", 1),
+    ("schuesse_p90", "Schüsse pro 90", 1),
+    ("npxg_p90", "npxG pro 90", 2),
+    ("npxg_gegner_p90", "npxG des Gegners pro 90", 2),
+    ("ppda", "PPDA (niedriger = mehr Pressing)", 1),
+    ("pressures_je_100", "Pressures je 100 Gegnerpässe", 1),
+    ("ballgewinne_je_100", "Ballgewinne je 100 Gegnerpässe", 1),
+]
+
+
+def spielstand_tabelle(stand: pd.DataFrame, pfad: Path) -> plt.Figure:
+    """Tabelle: Leverkusens Kennzahlen bei Führung, Unentschieden und Rückstand.
+
+    Farbe je Zeile: dunkel = höchster der drei Werte; bei PPDA umgekehrt (dunkel = niedrigster
+    Wert = stärkstes Pressing), damit dunkel überall „mehr Aktivität“ bedeutet.
+    """
+    from matplotlib import colormaps
+
+    farbskala = colormaps["Reds"]
+    zeilen, spalten = len(SPIELSTAND_ZEILEN) + 1, len(stand)
+    hoehe = 0.55 * zeilen + 2.6
+    fig, ax = plt.subplots(figsize=(11.5, hoehe))
+    fig.subplots_adjust(top=1 - 2.0 / hoehe, bottom=0.6 / hoehe, left=0.33, right=0.98)
+
+    for j, r in enumerate(stand.itertuples()):
+        ax.text(j + 0.5, -0.55, r.spielstand, ha="center", va="bottom", fontsize=12.5,
+                color=TEXT, fontweight="bold")
+        ax.text(j + 0.5, -0.12, f"{zahl_de(r.minuten)} Min. ({zahl_de(r.anteil_minuten * 100)} %)",
+                ha="center", va="bottom", fontsize=9.5, color=TEXT_GRAU)
+    for i, (spalte, titel, format_) in enumerate(SPIELSTAND_ZEILEN):
+        rang = stand[spalte].rank(pct=True, ascending=spalte != "ppda")
+        for j, (wert, rg) in enumerate(zip(stand[spalte], rang)):
+            ax.add_patch(plt.Rectangle((j, i), 1, 1, facecolor=farbskala(0.08 + 0.45 * rg),
+                                       edgecolor="white", linewidth=2))
+            text = f"{zahl_de(wert * 100)} %" if format_ == "prozent" else zahl_de(wert, format_)
+            ax.text(j + 0.5, i + 0.5, text, ha="center", va="center", fontsize=11.5,
+                    color=TEXT)
+        ax.text(-0.08, i + 0.5, titel, ha="right", va="center", fontsize=11, color=TEXT)
+    i = len(SPIELSTAND_ZEILEN)
+    for j, r in enumerate(stand.itertuples()):
+        ax.add_patch(plt.Rectangle((j, i), 1, 1, facecolor="#f6f6f6", edgecolor="white", linewidth=2))
+        ax.text(j + 0.5, i + 0.5, f"{r.tore} : {r.gegentore}", ha="center", va="center",
+                fontsize=11.5, color=TEXT, fontweight="bold")
+    ax.text(-0.08, i + 0.5, "Tore : Gegentore", ha="right", va="center", fontsize=11, color=TEXT)
+
+    ax.set_xlim(0, spalten)
+    ax.set_ylim(zeilen, -0.6)
+    ax.axis("off")
+    fig.text(0.02, 1 - 0.4 / hoehe, "Wie spielt Leverkusen je nach Spielstand?",
+             fontsize=17, color=TEXT, fontweight="bold", ha="left", va="top")
+    fig.text(0.02, 1 - 0.9 / hoehe,
+             "Saisonwerte je Spielstand · pro 90 = bezogen auf die Minuten in diesem Spielstand · "
+             "Farbe: dunkel = höchster Wert der Zeile (PPDA: niedrigster)",
+             fontsize=10.5, color=TEXT_GRAU, ha="left", va="top")
+    _fusszeile(fig, "Spielstand aus den Toren vor jeder Aktion")
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(pfad, dpi=150, facecolor="white")
+    return fig

@@ -54,6 +54,12 @@ def main() -> None:
     vergleich_spiele = kennzahlen.teamvergleich_je_spiel(events)
     vergleich = kennzahlen.teamvergleich_saison(vergleich_spiele)
     daten.update(vergleich_spiele=vergleich_spiele, vergleich_saison=vergleich)
+    # Spielstand und Schlussphase
+    stand = kennzahlen.vergleich_nach_spielstand(events)
+    phasen = kennzahlen.tore_nach_spielphase(events)
+    tore = kennzahlen.tore_mit_punktwert(events)
+    schluss = kennzahlen.schlussphase_kennzahlen(tore)
+    daten.update(spielstand=stand, tore_spielphasen=phasen, tore=tore)
     # Schlüsselspieler
     torgefahr = kennzahlen.torgefahr_pro_spieler(events)
     profile = kennzahlen.spielerprofile(daten["saisonminuten"], torgefahr, pp_spieler,
@@ -71,6 +77,9 @@ def main() -> None:
     besser = vergleich.set_index("kennzahl")["spiele_besser"]
     print(f"     Vergleich: {len(vergleich)} Kennzahlen gegen die Gegner, mehr npxG in "
           f"{besser['npxg']} von {len(vergleich_spiele) // 2} Spielen")
+    print(f"     Spielstand: {schluss['spaete_tore']} Tore ab der {config.SCHLUSSPHASE_AB_MINUTE}. Minute, "
+          f"{schluss['punkte_durch_spaete_tore']:+d} Punkte durch späte Tore, "
+          f"{schluss['punkte_durch_spaete_gegentore']:+d} durch späte Gegentore")
     print(f"     Spieler: {int(profile['ausreichend_minuten'].sum())} Profile pro 90, "
           f"Team-xG {grafiken.zahl_de(torgefahr['xg'].sum(), 1)}, "
           f"xA {grafiken.zahl_de(torgefahr['xa'].sum(), 1)}")
@@ -80,7 +89,8 @@ def main() -> None:
     pfade = [config.DOCS_DIR / n for n in
              ("progressive_paesse.png", "passnetzwerk.png", "ballfuehrungen_zonen.png",
               "ppda_verlauf.png", "pressures_zonen.png", "ballgewinne_zonen.png",
-              "xg_xa.png", "spielerprofile.png", "vergleich_gegner.png")]
+              "xg_xa.png", "spielerprofile.png", "vergleich_gegner.png",
+              "tore_spielphasen.png", "spielstand.png")]
     grafiken.karte_progressive_paesse(progressive, pp_spieler, pfade[0])
     grafiken.karte_passnetzwerk(knoten, kanten, namen, pfade[1])
     grafiken.karte_ballfuehrungen_zonen(zonen, pfade[2])
@@ -90,6 +100,8 @@ def main() -> None:
     grafiken.xg_xa_streuung(profile, pfade[6])
     grafiken.profil_tabelle(profile, pfade[7])
     grafiken.vergleich_gegner(vergleich, pfade[8])
+    grafiken.tore_nach_phase(phasen, schluss, pfade[9])
+    grafiken.spielstand_tabelle(stand, pfade[10])
     print(f"  5. Grafiken: {len(pfade)} Dateien in docs/")
 
     # 6. Load

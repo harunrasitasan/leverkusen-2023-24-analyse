@@ -74,3 +74,9 @@ STAMMSPIELER_MIN_STARTS = ERWARTETE_SPIELE // 2
 # Verbindungen mit weniger Pässen (Saisonsumme, beide Richtungen) werden nicht gezeichnet,
 # damit das Netzwerk lesbar bleibt.
 PASSNETZ_MIN_PAESSE = 100
+
+# --- Spielstand und Schlussphase ---
+# Spielstand aus Sicht des Teams, abgeleitet aus den Toren vor dem jeweiligen Event.
+SPIELSTAENDE = ("Führung", "Unentschieden", "Rückstand")
+# Beginn der Schlussphase (Minute der Spieluhr in der 2. Halbzeit) für „Punkte durch späte Tore“.
+SCHLUSSPHASE_AB_MINUTE = 80

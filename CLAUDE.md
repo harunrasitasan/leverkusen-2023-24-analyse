@@ -58,6 +58,7 @@ data/cache/         Zwischengespeicherte StatsBomb-Daten (in .gitignore)
 8./9. Load (CSV, SQLite für Tableau) – Etappe 8 „Grafiken“ ist in 5–7 aufgegangen
 10. README und Abschluss
 11. Vergleich mit den Gegnern (gleiche Kennzahlen für beide Seiten, ballbesitzbereinigt)
+12. Spielstand und Schlussphase (Kennzahlen je Spielstand, Tore je Phase, Punktwert später Tore)
 
 ## Arbeitsregeln
 - **Nach jeder freigegebenen Etappe ein Commit** mit klarer deutscher Commit-Nachricht.

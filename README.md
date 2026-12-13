@@ -22,6 +22,9 @@ Datenanalyse der Bundesliga-Saison 2023/24 von Bayer 04 Leverkusen (28 Siege, 6 
    Vergleichskennzahlen vorn – bei npxG in 27 von 34 Spielen. Absolut pressten die Gegner mehr;
    bereinigt um den Ballbesitz presst Leverkusen intensiver und gewinnt pro 100 Gegnerpässe
    doppelt so viele Bälle.
+6. **Spät entschieden:** 18 Tore ab der 80. Minute, davon 8 in der Nachspielzeit – ohne ein
+   einziges Gegentor dort. Späte Tore brachten 10 Punkte in 6 Spielen. Lag Leverkusen zurück
+   (nur 9 % der Spielzeit), presste und schoss das Team mehr und drehte 10:1 Tore.
 
 ## Fragestellungen
 
@@ -171,6 +174,42 @@ denselben 34 Spielen** – gemessen mit exakt denselben Definitionen.
 **Lesart:** Leverkusen war nicht nur in einzelnen Bereichen stark, sondern in jedem gemessenen
 Bereich überlegen. Ohne Bereinigung hätte das Pressing schwächer gewirkt als das der Gegner –
 ein Beispiel, warum Kennzahlen am Ballbesitz gemessen werden sollten.
+
+## Ergebnisse V – Spielstand und Schlussphase
+
+### Wann fallen die Tore?
+
+![Tore und Gegentore je Spielphase](docs/tore_spielphasen.png)
+
+Leverkusen trifft in der zweiten Halbzeit häufiger (52 Tore zu 37 in der ersten). **Ab der
+80. Minute fielen 18 Tore, davon 8 in der Nachspielzeit der zweiten Halbzeit – dort kassierte
+Leverkusen kein einziges Gegentor.**
+
+Welche späten Tore Punkte entschieden haben, zeigt der **Punktwert** (Punkte nach dem Tor −
+Punkte davor): **+10 Punkte in 6 Spielen** – Ausgleich in München (93., Spieltag 4), Siegtor in
+Augsburg (93., ST 17), Siegtor gegen Leipzig (90., ST 18), Ausgleich und Siegtor gegen Hoffenheim
+(87. und 90., ST 27), Ausgleich in Dortmund (96., ST 30) und gegen Stuttgart (95., ST 31).
+Späte Gegentore kosteten 2 Punkte. Hätten alle Spiele nach der 79. Minute geendet, hätte
+Leverkusen 82 statt 90 Punkte gehabt.
+
+### Wie verändert der Spielstand das Spiel?
+
+![Kennzahlen je Spielstand](docs/spielstand.png)
+
+Leverkusen führte in **52 % der Spielzeit**, stand 40 % unentschieden und lag nur **9 %
+(291 Minuten)** zurück.
+
+- **Bei Führung kontrolliert Leverkusen:** weniger Pressing (PPDA 15,9), weniger progressive
+  Pässe (39,7 pro 90), höchste Passquote (89 %) – und der Gegner kommt nur auf 0,71 npxG pro 90.
+  Trotzdem bleibt die eigene Torgefahr hoch (1,85 npxG pro 90).
+- **Bei Rückstand erhöht Leverkusen das Risiko:** das intensivste Pressing (PPDA 9,5,
+  40 Pressures je 100 Gegnerpässe), die meisten Schüsse (21,4 pro 90) und das höchste npxG
+  (2,07 pro 90). Ergebnis in diesen 291 Minuten: **10:1 Tore**.
+- **Der Ballbesitz bleibt stabil** (61–65 %) – Leverkusen ändert die Intensität, nicht den Stil.
+
+**Grenze:** 291 Minuten Rückstand sind gut drei Spiele – die Werte dort beruhen auf einer
+kleinen Stichprobe. Der Spielstand beeinflusst auch den Gegner: Ein führender Gegner kann sich
+zurückziehen und Leverkusen so mehr Ballbesitz und Schüsse überlassen.
 
 ## Methodik
 
@@ -377,6 +416,26 @@ stammen aus den StatsBomb-Daten (`possession`).
 **Quelle (Ballbesitz über Passanteil):** StatsBomb, *Splitting Possession into Offense/Defense*:
 <https://blogarchive.statsbomb.com/articles/soccer/splitting-possession-into-offensedefense/>
 
+### Spielstand und Punktwert
+
+- **Spielstand je Aktion:** Tore (eigene Schüsse mit Ergebnis „Goal“ plus Eigentore des Gegners)
+  **vor** der Aktion, in der StatsBomb-Reihenfolge (`index`). Der Torschuss selbst gehört noch
+  zum alten Spielstand.
+- **Minuten je Spielstand:** Jede Halbzeit läuft vom Anpfiff bis zum letzten Event (inklusive
+  Nachspielzeit) und wird an den Toren geteilt. Summe aller Spiele: 3.310 Minuten.
+- **Kennzahlen je Spielstand:** dieselben Definitionen wie im Teamvergleich, berechnet nur auf
+  den Aktionen im jeweiligen Spielstand. Pro 90 bezieht sich auf die Minuten in diesem
+  Spielstand.
+- **Spielphasen:** 15-Minuten-Abschnitte nach Spieluhr; „45.+“ und „90.+“ sind die
+  Nachspielzeiten (StatsBomb zählt die Minuten dort weiter, z. B. 93).
+- **Punktwert eines Tores:** Punkte nach dem Tor − Punkte davor, als wäre das Spiel in diesem
+  Moment beendet (Sieg 3, Remis 1, Niederlage 0). Ausgleich +1, Führungstor aus einem Remis +2,
+  Tor zum 3:0 ± 0, Gegentor zum Ausgleich −2. Anders als ein Vergleich „Stand in der 80. Minute
+  gegen Endstand“ zeigt der Punktwert auch gerettete Punkte, wenn erst ein spätes Gegentor und
+  dann ein spätes Tor fallen (z. B. in Dortmund: 0:1 in der 80., 1:1 in der 96.).
+- **Kontrolle:** Die Summe aller Punktwerte ist 56 = 90 Punkte − 34 Startpunkte (jedes Spiel
+  beginnt beim 0:0 mit einem Punkt).
+
 ### Pro-90-Profile
 
 Alle Spielerwerte werden zusätzlich **pro 90 Minuten** angegeben (Saisonsumme ÷ Spielminuten
@@ -401,7 +460,7 @@ weil kleine Stichproben extreme Werte erzeugen. In der Profiltabelle zeigt die F
 
 ## Ergebnisdaten (CSV und SQLite)
 
-`etl.py` schreibt am Ende zwölf flache Tabellen – jede als CSV in `output/` und als Tabelle in
+`etl.py` schreibt am Ende 15 flache Tabellen – jede als CSV in `output/` und als Tabelle in
 `output/leverkusen_2023_24.sqlite`. Die CSV-Dateien lassen sich direkt in Tableau Public
 öffnen; die SQLite-Datei erlaubt SQL-Abfragen über alle Tabellen. Bei jedem Lauf werden beide
 neu geschrieben, damit sie immer zum Code passen.
@@ -418,6 +477,9 @@ neu geschrieben, damit sie immer zum Code passen.
 | `passnetz_knoten` / `passnetz_kanten` | Spieler / Spielerpaar | Durchschnittsposition, Pässe zwischen zwei Spielern |
 | `vergleich_spiele` | Spiel × Seite (Leverkusen/Gegner) | alle Vergleichskennzahlen mit Zählern und Nennern |
 | `vergleich_saison` | eine Vergleichskennzahl | `team`, `gegner`, `spiele_besser` |
+| `spielstand` | ein Spielstand | Minuten, Kennzahlen pro 90 und Quoten, Tore und Gegentore |
+| `tore_spielphasen` | eine Spielphase | `tore`, `gegentore` |
+| `tore` | ein Tor oder Gegentor | `minute`, `richtung`, `stand_vorher`, `stand_nachher`, `punktwert`, `spaet` |
 | `dq_bericht` | eine DQ-Regel | `status`, `beschreibung`, `details` |
 
 **Verknüpfung:** über `match_id` (Spiel) und `player_id` (Spieler). Koordinaten in

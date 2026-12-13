@@ -98,6 +98,9 @@ def exporttabellen(daten: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
         "passnetz_kanten": kanten,
         "vergleich_spiele": daten["vergleich_spiele"],
         "vergleich_saison": daten["vergleich_saison"],
+        "spielstand": daten["spielstand"],
+        "tore_spielphasen": daten["tore_spielphasen"],
+        "tore": daten["tore"],
         "dq_bericht": daten["dq_bericht"],
     }
 

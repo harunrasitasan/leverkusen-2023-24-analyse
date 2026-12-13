@@ -130,3 +130,32 @@ def test_vergleich_gegner(tmp_path):
     texte = [t.get_text() for t in fig.axes[0].texts]
     assert {"63 %", "37 %", "1,95", "0,82", "13,8", "17,5"} <= set(texte)
     assert "23 von 34" in texte
+
+
+def test_tore_nach_phase(tmp_path):
+    phasen = pd.DataFrame({"phase": ["1.–15.", "16.–30.", "31.–45.", "45.+",
+                                     "46.–60.", "61.–75.", "76.–90.", "90.+"],
+                           "tore": [1, 2, 3, 0, 4, 5, 6, 7], "gegentore": [1, 0, 0, 0, 1, 0, 2, 0]})
+    schluss = {"spaete_tore": 9, "spaete_gegentore": 1, "punkte_durch_spaete_tore": 4,
+               "punkte_durch_spaete_gegentore": -1, "spiele_mit_punkten_durch_spaete_tore": 2}
+    fig = grafiken.tore_nach_phase(phasen, schluss, tmp_path / "p.png")
+    assert (tmp_path / "p.png").exists() and _quelle_auf(fig)
+    texte = " ".join(t.get_text() for t in fig.axes[0].texts)
+    assert "+4 Punkte in 2 Spielen" in texte and "kosteten 1 Punkte" in texte
+    assert "7 Tore in der Nachspielzeit" in " ".join(t.get_text() for t in fig.texts)
+
+
+def test_spielstand_tabelle(tmp_path):
+    stand = pd.DataFrame({"spielstand": ["Führung", "Unentschieden", "Rückstand"],
+                          "minuten": [1700.0, 1300.0, 300.0], "anteil_minuten": [0.52, 0.39, 0.09],
+                          "passanteil": [0.6, 0.65, 0.65], "passquote": [0.89, 0.88, 0.84],
+                          "progressive_paesse_p90": [40, 48, 49], "schuesse_p90": [15, 17, 21],
+                          "npxg_p90": [1.8, 1.7, 2.1], "npxg_gegner_p90": [0.7, 0.8, 0.9],
+                          "ppda": [15.9, 12.6, 9.5], "pressures_je_100": [34, 36, 40],
+                          "ballgewinne_je_100": [9, 10, 11], "tore": [44, 35, 10],
+                          "gegentore": [14, 9, 1]})
+    fig = grafiken.spielstand_tabelle(stand, tmp_path / "s.png")
+    assert (tmp_path / "s.png").exists() and _quelle_auf(fig)
+    texte = [t.get_text() for t in fig.axes[0].texts]
+    assert {"44 : 14", "10 : 1", "9,5", "60 %"} <= set(texte)
+    assert "1.700 Min. (52 %)" in texte

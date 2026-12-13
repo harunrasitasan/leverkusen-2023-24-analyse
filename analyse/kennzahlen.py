@@ -637,3 +637,198 @@ def teamvergleich_saison(je_spiel: pd.DataFrame) -> pd.DataFrame:
                        "hoeher_besser": hoeher_besser,
                        "spiele_besser": int(besser.sum()), "spiele": n})
     return pd.DataFrame(zeilen)
+
+
+# --- Spielstand und Schlussphase ------------------------------------------------------
+
+# Beginn jeder Halbzeit auf der StatsBomb-Spieluhr in Sekunden (2. Halbzeit startet bei 45:00)
+_HALBZEIT_START_SEK = {1: 0, 2: 45 * 60}
+
+# Spielphasen für die Torverteilung: (Name, Halbzeit, Minute von, Minute bis ausschließlich)
+SPIELPHASEN = [
+    ("1.–15.", 1, 0, 15), ("16.–30.", 1, 15, 30), ("31.–45.", 1, 30, 45), ("45.+", 1, 45, 999),
+    ("46.–60.", 2, 45, 60), ("61.–75.", 2, 60, 75), ("76.–90.", 2, 75, 90), ("90.+", 2, 90, 999),
+]
+
+
+def ist_tor_fuer(events: pd.DataFrame, team: str) -> pd.Series:
+    """True für Events, die ``team`` ein Tor bringen: eigener Schuss mit Ergebnis „Goal“
+    oder ein Eigentor des Gegners (StatsBomb-Event „Own Goal For“ beim begünstigten Team)."""
+    eigen = events["team"] == team
+    schuss_tor = (events["type"] == "Shot") & (events["shot_outcome"] == "Goal")
+    return eigen & (schuss_tor | (events["type"] == "Own Goal For"))
+
+
+def _tore(events: pd.DataFrame, team: str) -> pd.DataFrame:
+    """Alle Tore eines Spiels mit Zeitpunkt und Richtung (+1 für team, −1 für den Gegner)."""
+    spiel_teams = events.groupby("match_id")["team"].agg(lambda t: set(t.dropna()))
+    fuer = ist_tor_fuer(events, team)
+    gegen = pd.Series(False, index=events.index)
+    for match_id, teams in spiel_teams.items():
+        if team in teams and len(teams) == 2:
+            gegner = next(t for t in teams if t != team)
+            im_spiel = events["match_id"] == match_id
+            gegen |= im_spiel & ist_tor_fuer(events, gegner)
+    tore = events[fuer | gegen].assign(richtung=np.where(fuer[fuer | gegen], 1, -1))
+    tore = tore.assign(sek=tore["minute"] * 60 + tore["second"])
+    return tore[["match_id", "index", "period", "minute", "sek", "richtung"]]
+
+
+def _stand_name(differenz) -> pd.Series:
+    """Tordifferenz aus Teamsicht → Spielstand (Führung / Unentschieden / Rückstand)."""
+    return pd.Series(np.select([differenz > 0, differenz < 0], ["Führung", "Rückstand"],
+                               "Unentschieden"), index=getattr(differenz, "index", None))
+
+
+def spielstand(events: pd.DataFrame, team: str = config.TEAM) -> pd.Series:
+    """Spielstand aus Sicht von ``team`` zum Zeitpunkt jedes Events.
+
+    Gezählt werden die Tore **vor** dem Event (Reihenfolge nach StatsBomb-``index``): Der
+    Torschuss selbst gehört noch zum alten Spielstand, alles danach zum neuen.
+    Rückgabe: Series („Führung“, „Unentschieden“, „Rückstand“) mit dem Index von ``events``.
+    """
+    tore = _tore(events, team)
+    differenz = pd.Series(0, index=events.index)
+    for t in tore.itertuples():
+        nachher = (events["match_id"] == t.match_id) & (events["index"] > t.index)
+        differenz[nachher] += t.richtung
+    return _stand_name(differenz)
+
+
+def minuten_je_spielstand(events: pd.DataFrame, team: str = config.TEAM) -> pd.DataFrame:
+    """Gespielte Minuten je Spiel und Spielstand (aus Sicht von ``team``).
+
+    Jede Halbzeit läuft vom Anpfiff (Spieluhr 0:00 bzw. 45:00) bis zum letzten Event der
+    Halbzeit und wird an den Toren geteilt. Nachspielzeit zählt also mit.
+    Spalten: match_id, spielstand, minuten.
+    """
+    ende = (events.assign(sek=events["minute"] * 60 + events["second"])
+            .groupby(["match_id", "period"])["sek"].max())
+    tore = _tore(events, team)
+    zeilen = []
+    for (match_id, periode), ende_sek in ende.items():
+        if periode not in _HALBZEIT_START_SEK:
+            continue
+        vorher = tore[(tore["match_id"] == match_id) & (tore["period"] < periode)]["richtung"].sum()
+        in_halbzeit = tore[(tore["match_id"] == match_id) & (tore["period"] == periode)].sort_values("index")
+        grenzen = [_HALBZEIT_START_SEK[periode], *in_halbzeit["sek"], ende_sek]
+        richtungen = [0, *in_halbzeit["richtung"]]
+        differenz = vorher
+        for start, stop, richtung in zip(grenzen[:-1], grenzen[1:], richtungen):
+            differenz += richtung
+            zeilen.append({"match_id": match_id, "differenz": differenz,
+                           "minuten": max(stop - start, 0) / 60})
+    df = pd.DataFrame(zeilen)
+    df["spielstand"] = _stand_name(df["differenz"]).values
+    return df.groupby(["match_id", "spielstand"], as_index=False)["minuten"].sum()
+
+
+def vergleich_nach_spielstand(events: pd.DataFrame, team: str = config.TEAM) -> pd.DataFrame:
+    """Kennzahlen von ``team`` und Gegner getrennt nach Spielstand (Saisonsumme).
+
+    Vorgehen: Jedes Event erhält den Spielstand; je Spiel und Spielstand wird
+    :func:`teamvergleich_je_spiel` mit denselben Definitionen berechnet und dann summiert.
+    Pro-90-Werte beziehen sich auf die **Minuten in diesem Spielstand** (für beide Teams
+    gleich), Quoten auf Summe ÷ Summe.
+
+    Grenze: Ballbesitze, die über ein Tor hinweg laufen, werden geteilt – das betrifft nur
+    wenige Events direkt nach dem Anstoß.
+    Spalten: spielstand, minuten, anteil_minuten, passanteil, passquote, ppda,
+    pressures_je_100, ballgewinne_je_100, schuesse_p90, npxg_p90, tore,
+    schuesse_gegner_p90, npxg_gegner_p90, gegentore, progressive_paesse_p90.
+    """
+    stand = spielstand(events, team)
+    markiert = events.assign(match_id=events["match_id"].astype(str) + "|" + stand)
+    je_teil = teamvergleich_je_spiel(markiert, team)
+    je_teil["spielstand"] = je_teil["match_id"].str.split("|").str[1]
+    minuten = minuten_je_spielstand(events, team).groupby("spielstand")["minuten"].sum()
+
+    summen = je_teil.groupby(["spielstand", "seite"]).sum(numeric_only=True)
+    zeilen = []
+    for name in config.SPIELSTAENDE:
+        if (name, "team") not in summen.index:
+            continue
+        t, g = summen.loc[(name, "team")], summen.loc[(name, "gegner")]
+        m = minuten.get(name, 0.0)
+        p90 = lambda wert: round(wert / m * 90, 2) if m else np.nan
+        quote = lambda z, n, faktor=1, stellen=3: round(faktor * z / n, stellen) if n else np.nan
+        zeilen.append({
+            "spielstand": name, "minuten": round(m, 1),
+            "passanteil": quote(t["paesse_versucht"], t["paesse_versucht"] + g["paesse_versucht"]),
+            "passquote": quote(t["paesse_angekommen"], t["paesse_versucht"]),
+            "ppda": quote(t["gegnerpaesse_zone"], t["defensivaktionen_zone"], stellen=2),
+            "pressures_je_100": quote(t["pressures"], g["paesse_versucht"], 100, 1),
+            "ballgewinne_je_100": quote(t["ballgewinne"], g["paesse_versucht"], 100, 1),
+            "progressive_paesse_p90": p90(t["progressive_paesse"]),
+            "schuesse_p90": p90(t["schuesse"]), "npxg_p90": p90(t["npxg"]), "tore": int(t["tore"]),
+            "schuesse_gegner_p90": p90(g["schuesse"]), "npxg_gegner_p90": p90(g["npxg"]),
+            "gegentore": int(g["tore"]),
+        })
+    df = pd.DataFrame(zeilen)
+    df.insert(2, "anteil_minuten", (df["minuten"] / df["minuten"].sum()).round(3))
+    return df
+
+
+def tore_nach_spielphase(events: pd.DataFrame, team: str = config.TEAM) -> pd.DataFrame:
+    """Tore und Gegentore je Spielphase (15-Minuten-Abschnitte plus Nachspielzeiten).
+
+    „45.+“ und „90.+“ sind die Nachspielzeiten der beiden Halbzeiten (Spieluhr ab 45:00 in
+    der 1. bzw. ab 90:00 in der 2. Halbzeit). Spalten: phase, tore, gegentore.
+    """
+    tore = _tore(events, team)
+    zeilen = []
+    for name, periode, von, bis in SPIELPHASEN:
+        in_phase = tore[(tore["period"] == periode) & (tore["minute"] >= von) & (tore["minute"] < bis)]
+        zeilen.append({"phase": name, "tore": int((in_phase["richtung"] == 1).sum()),
+                       "gegentore": int((in_phase["richtung"] == -1).sum())})
+    return pd.DataFrame(zeilen)
+
+
+def _punkte(tore_eigen: int, tore_gegner: int) -> int:
+    return 3 if tore_eigen > tore_gegner else 1 if tore_eigen == tore_gegner else 0
+
+
+def tore_mit_punktwert(events: pd.DataFrame, team: str = config.TEAM) -> pd.DataFrame:
+    """Alle Tore und Gegentore von ``team`` mit Spielstand und Punktwert.
+
+    **Punktwert eines Tores** = Punkte nach dem Tor − Punkte davor, als wäre das Spiel in
+    diesem Moment beendet (Sieg 3, Remis 1, Niederlage 0), immer aus Sicht von ``team``.
+    Beispiele: Ausgleich zum 1:1 → +1, Siegtor zum 2:1 → +2, Gegentor zum 2:2 → −2,
+    Tor zum 3:0 → 0. So zeigt sich, welche Tore Punkte entschieden haben – auch, wenn ein
+    früheres Gegentor desselben Spiels den Saldo wieder ausgleicht.
+
+    ``spaet``: Tor in der 2. Halbzeit ab Minute config.SCHLUSSPHASE_AB_MINUTE (inkl.
+    Nachspielzeit). Spalten: match_id, period, minute, richtung (+1 eigenes Tor, −1 Gegentor),
+    stand_vorher, stand_nachher, punktwert, spaet.
+    """
+    tore = _tore(events, team).sort_values(["match_id", "index"])
+    zeilen = []
+    for match_id, im_spiel in tore.groupby("match_id"):
+        eigen = gegner = 0
+        for t in im_spiel.itertuples():
+            vorher = _punkte(eigen, gegner)
+            stand_vorher = f"{eigen}:{gegner}"
+            if t.richtung == 1:
+                eigen += 1
+            else:
+                gegner += 1
+            zeilen.append({"match_id": match_id, "period": t.period, "minute": t.minute,
+                           "richtung": t.richtung, "stand_vorher": stand_vorher,
+                           "stand_nachher": f"{eigen}:{gegner}",
+                           "punktwert": _punkte(eigen, gegner) - vorher})
+    df = pd.DataFrame(zeilen)
+    df["spaet"] = (df["period"] == 2) & (df["minute"] >= config.SCHLUSSPHASE_AB_MINUTE)
+    return df
+
+
+def schlussphase_kennzahlen(tore: pd.DataFrame) -> dict[str, int]:
+    """Punkte, die späte Tore gebracht und späte Gegentore gekostet haben (aus tore_mit_punktwert)."""
+    spaet = tore[tore["spaet"]]
+    eigene, gegen = spaet[spaet["richtung"] == 1], spaet[spaet["richtung"] == -1]
+    return {
+        "spaete_tore": len(eigene),
+        "spaete_gegentore": len(gegen),
+        "punkte_durch_spaete_tore": int(eigene["punktwert"].sum()),
+        "punkte_durch_spaete_gegentore": int(gegen["punktwert"].sum()),
+        "spiele_mit_punkten_durch_spaete_tore": int(eigene.loc[eigene["punktwert"] > 0, "match_id"].nunique()),
+    }
