@@ -3,9 +3,9 @@
 Aufruf:  .venv/bin/python etl.py
 """
 
-from analyse import config, extract
+from analyse import config, extract, transform
 
-OFFENE_SCHRITTE = ["Transform", "DQ", "Kennzahlen", "Grafiken", "Load"]
+OFFENE_SCHRITTE = ["DQ", "Kennzahlen", "Grafiken", "Load"]
 
 
 def main() -> None:
@@ -17,7 +17,13 @@ def main() -> None:
     print(f"  1. Extract: {len(daten['spiele'])} Spiele, {len(daten['events']):,} Events, "
           f"{len(daten['aufstellungen']):,} Aufstellungszeilen")
 
-    for nr, schritt in enumerate(OFFENE_SCHRITTE, start=2):
+    # 2. Transform
+    daten = transform.transformiere(daten)
+    saison = daten["saisonminuten"]
+    print(f"  2. Transform: Spielminuten für {len(saison)} {config.TEAM}-Spieler, "
+          f"davon {saison['ausreichend_minuten'].sum()} mit ≥ {config.MIN_MINUTEN} Minuten")
+
+    for nr, schritt in enumerate(OFFENE_SCHRITTE, start=3):
         print(f"  {nr}. {schritt}: noch nicht umgesetzt")
 
 

@@ -37,5 +37,8 @@ def test_etl_laeuft(capsys, monkeypatch):
     # Extract durch Fake ersetzen, damit der Test ohne Netz und Cache läuft
     leer = {"spiele": pd.DataFrame(), "events": pd.DataFrame(), "aufstellungen": pd.DataFrame()}
     monkeypatch.setattr(etl.extract, "extrahiere", lambda: leer)
+    saison = pd.DataFrame({"ausreichend_minuten": [True]})
+    monkeypatch.setattr(etl.transform, "transformiere",
+                        lambda d: {**d, "saisonminuten": saison})
     etl.main()
     assert "Extract" in capsys.readouterr().out
