@@ -12,8 +12,8 @@ def main() -> None:
 
     # 1. Extract
     daten = extract.extrahiere()
-    print(f"  1. Extract: {len(daten['spiele'])} Spiele, {len(daten['events']):,} Events, "
-          f"{len(daten['aufstellungen']):,} Aufstellungszeilen")
+    print(f"  1. Extract: {len(daten['spiele'])} Spiele, {grafiken.zahl_de(len(daten['events']))} Events, "
+          f"{grafiken.zahl_de(len(daten['aufstellungen']))} Aufstellungszeilen")
 
     # 2. Transform
     daten = transform.transformiere(daten)

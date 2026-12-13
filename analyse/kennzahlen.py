@@ -283,7 +283,9 @@ def ppda_je_spiel(events: pd.DataFrame, pressendes_team: str = config.TEAM) -> p
 
     Lesart: Wie viele Pässe lässt ein Team den Gegner im Aufbau spielen, bevor es
     eingreift? **Niedriger = intensiveres Pressing.**
-    Quelle: Colin Trainor (2014), StatsBomb-Glossar „PPDA“.
+    Quellen: Colin Trainor (2014), „Defensive Metrics: Measuring the Intensity of a High Press“
+    (StatsBomb-Blog, heute https://www.hudl.com/blog/defensive-metrics-measuring-the-intensity-of-a-high-press);
+    Wyscout Glossary „PPDA“ – https://dataglossary.wyscout.com/ppda/
 
     Hinweis zu den Koordinaten: StatsBomb speichert jedes Event aus Sicht des ausführenden
     Teams (Angriff nach rechts). Deshalb x < 72 für Gegnerpässe und x ≥ 48 für eigene Aktionen
@@ -375,7 +377,8 @@ def ballgewinne(events: pd.DataFrame, team: str = config.TEAM) -> pd.DataFrame:
     Zusätzliche Spalten:
     - ``distanz_tor_m``: Distanz zur gegnerischen Tormitte
     - ``high_turnover``: Ballgewinn höchstens 40 m vor dem gegnerischen Tor
-      (Definition StatsBomb/Opta „High Turnover“)
+      (Definition Opta / The Analyst „High Turnovers“ –
+      https://theanalyst.com/2021/03/possessions-and-sequences-in-football)
     - ``mit_schuss``: dieser Ballbesitz endete mit einem eigenen Schuss
     """
     ev = events.sort_values(["match_id", "index"])

@@ -7,6 +7,18 @@ Datenanalyse der Bundesliga-Saison 2023/24 von Bayer 04 Leverkusen (28 Siege, 6 
 > Bundesliga 2023/24 (`competition_id = 9`, `season_id = 281`, 34 Spiele).
 > Alle Grafiken tragen den Hinweis „Daten: StatsBomb Open Data“.
 
+## Kernaussagen
+
+1. **Aufbau über viele Stationen, asymmetrisch:** Progressive Pässe kommen aus der Innenverteidigung
+   (Tapsoba), von den Sechsern (Xhaka) und aus dem Halbraum (Wirtz). Links spielt Grimaldo den Ball
+   nach vorne, rechts trägt Frimpong ihn – 35 % aller progressiven Ballführungen laufen über rechts.
+2. **Xhaka ist die Schaltzentrale:** Er ist an den vier stärksten Passverbindungen der Saison beteiligt.
+3. **Viel Pressing, Ballgewinn meist tief:** PPDA 13,8 und 23 % der Pressures als Gegenpressing –
+   aber nur 22 % der Ballgewinne in der gegnerischen Hälfte. Gelingt der Ballgewinn hoch, endet
+   er in 41 % der Fälle mit einem Schuss.
+4. **Mehr Tore als erwartet:** 78 Tore ohne Elfmeter aus 66,4 npxG. Boniface schafft die meiste
+   eigene Torgefahr, Wirtz, Hofmann und Grimaldo die meisten Chancen für andere.
+
 ## Fragestellungen
 
 1. **Spielaufbau:** Wie hat Leverkusen den Ball nach vorne gebracht?
@@ -85,8 +97,8 @@ Leverkusen ließ den Gegnern im Aufbau im Schnitt **13,8 Pässe pro eigener Defe
 Teams zogen sich gegen den Meister zurück, statt hoch zu pressen.
 
 Die Intensität schwankt stark mit Gegner und Spielstand: am höchsten gegen Dortmund
-(1:1, PPDA 6,7) und Gladbach (0:0, 7,1), am niedrigsten beim 5:1 in Frankfurt (56,3), als
-Leverkusen früh führte und den Ball kommen ließ, und beim 2:2 in München (25,2).
+(1:1, PPDA 6,7) und Gladbach (0:0, 7,1), am niedrigsten beim 5:1 in Frankfurt (56,3), wo Leverkusen ab
+der 43. Minute führte und kaum noch anlief, und beim 2:2 in München (25,2).
 
 ### Wo gepresst und wo der Ball gewonnen wird
 
@@ -99,12 +111,14 @@ Mitteldrittel und das Zentrum vor dem gegnerischen Strafraum.
 ![Ballgewinne nach Zonen](docs/ballgewinne_zonen.png)
 
 **1.332 Ballgewinne aus dem Spiel** (39,2 pro Spiel) – aber nur **22 % in der gegnerischen
-Hälfte**. Die meisten Bälle gewinnt Leverkusen im Mitteldrittel und im eigenen Zentrum
-(inkl. gefangener Flanken des Torhüters). **High Turnovers** (Ballgewinn ≤ 40 m vor dem Tor)
+Hälfte**. Nach Dritteln: **52 % im eigenen Drittel**, 42 % im Mitteldrittel, 6 % im
+Angriffsdrittel. Die häufigste Zone ist das eigene Zentrum (258, inkl. gefangener Flanken des
+Torhüters). **High Turnovers** (Ballgewinn ≤ 40 m vor dem Tor)
 gab es 59-mal (1,7 pro Spiel) – doch **41 % davon führten zu einem Schuss**.
 
-**Lesart:** Leverkusen presst viel und früh an, gewinnt den Ball aber überwiegend im
-Mittelfeld zurück. Wenn der Ballgewinn hoch gelingt, ist er sehr gefährlich.
+**Lesart:** Leverkusen presst viel und früh an, gewinnt den Ball aber überwiegend in der
+eigenen Hälfte zurück – das Pressing lenkt und stört den Gegner eher, als dass es den Ball
+direkt vorne erobert. Wenn der Ballgewinn hoch gelingt, ist er sehr gefährlich.
 
 ## Ergebnisse III – Schlüsselspieler
 
@@ -117,8 +131,8 @@ Leverkusen erzielte **86 Tore** (plus 3 Eigentore der Gegner) aus **72,7 xG**. O
 
 - **Boniface** ist der klare Abschluss-Spieler: **0,70 npxG pro 90**, mehr als jeder andere.
 - **Wirtz, Hofmann und Grimaldo** sind die Vorbereiter: je rund **0,28–0,30 xA pro 90** und die
-  meisten Schlüsselpässe (Grimaldo und Hofmann je 76, Wirtz 71). Wirtz verbindet als Einziger
-  hohe Werte bei beidem (npxG + xA 0,55 pro 90).
+  meisten Schlüsselpässe (Grimaldo und Hofmann je 76, Wirtz 71). Wirtz, Tella und Adli liegen
+  bei beidem über 0,2 pro 90 – Wirtz aber mit mehr als doppelt so vielen Minuten.
 - **Grimaldo übertrifft sein npxG am deutlichsten:** 10 Tore ohne Elfmeter aus 5,2 npxG
   (8 aus dem Spiel aus 4,3 xG, 2 per direktem Freistoß aus 0,9 xG) – dazu 13 Assists aus 9,2 xA.
 
@@ -264,8 +278,9 @@ derselben Zone**, den vorderen 60 % des Feldes aus Sicht des pressenden Teams.
 - **Grenzen:** PPDA hängt vom Ballbesitz des Gegners und vom Spielstand ab; Pressures ohne
   Ballkontakt fließen nicht ein (dafür die eigene Kennzahl Pressures).
 
-**Quellen:** Colin Trainor (2014), *Defensive Metrics: Measuring the Intensity of a High Press*;
-StatsBomb-Glossar „PPDA“.
+**Quellen:** Colin Trainor (2014), *Defensive Metrics: Measuring the Intensity of a High Press*,
+StatsBomb-Blog (heute bei Hudl): <https://www.hudl.com/blog/defensive-metrics-measuring-the-intensity-of-a-high-press>;
+Wyscout Glossary, *PPDA*: <https://dataglossary.wyscout.com/ppda/>.
 
 ### Pressures und Gegenpressing
 
@@ -286,8 +301,10 @@ StatsBomb-Glossar „PPDA“.
 - **High Turnover:** Ballgewinn **höchstens 40 m vor dem gegnerischen Tor** (Distanz zur
   Tormitte). Zusätzlich: Anteil der High Turnovers, deren Ballbesitz mit einem Schuss endet.
 
-**Quelle:** StatsBomb, Definition „High Turnovers“ (Ballbesitze, die innerhalb von 40 m vor
-dem gegnerischen Tor beginnen).
+**Quelle:** Opta / The Analyst, *Possessions and sequences in football* (High Turnovers =
+Ballgewinne aus dem Spiel höchstens 40 m vor dem gegnerischen Tor):
+<https://theanalyst.com/2021/03/possessions-and-sequences-in-football>. Die Ballbesitze selbst
+stammen aus den StatsBomb-Daten (`possession`).
 
 ### xG und npxG
 
@@ -300,7 +317,8 @@ dem gegnerischen Tor beginnen).
 - **Lesart:** Tore − xG zeigt Abschlussstärke *oder* Glück; über eine Saison ist das schwer zu
   trennen. xG ist stabiler als Tore und deshalb der bessere Maßstab für Torgefahr.
 
-**Quelle:** StatsBomb, *What are Expected Goals (xG)?* sowie Event-Spezifikation der Open Data.
+**Quelle:** StatsBomb, *What are Expected Goals (xG)?* (heute bei Hudl):
+<https://www.hudl.com/blog/expected-goals-xg-explained>; Event-Spezifikation der Open Data.
 
 ### xA (Expected Assists)
 
@@ -319,6 +337,20 @@ Alle Spielerwerte werden zusätzlich **pro 90 Minuten** angegeben (Saisonsumme �
 weil kleine Stichproben extreme Werte erzeugen. In der Profiltabelle zeigt die Farbe den
 **Rang im Kader** je Kennzahl, damit Spalten mit unterschiedlichen Größenordnungen
 (0,05 npxG vs. 20 Pressures) vergleichbar sind. Torhüter sind dort ausgenommen.
+
+## Grenzen der Analyse
+
+- **Eine Saison, ein Team:** Alle Vergleiche sind kaderintern. Ob 13,8 PPDA oder 47 progressive
+  Pässe pro Spiel viel sind, zeigt erst ein Vergleich mit anderen Bundesligisten – die Open Data
+  enthalten für 2023/24 aber nur die Spiele von Leverkusen.
+- **Event-Daten, keine Tracking-Daten:** Erfasst ist, was am Ball passiert. Laufwege ohne Ball,
+  Abstände und Pressing-Strukturen ohne Ballaktion fehlen.
+- **Definitionen sind Entscheidungen:** Schwellen (30/15/10 m, 40 m, 900 Minuten, 60-%-Zone) und
+  Auslegungen (Bezugspunkt Tormitte, nur angekommene Pässe) sind begründet, aber nicht die
+  einzig möglichen. Andere Anbieter kommen deshalb zu anderen Zahlen.
+- **xG ist ein Modell:** Es bewertet Chancen, nicht die Qualität der Schützen. Die Differenz
+  Tore − xG mischt Abschlussstärke und Zufall.
+- **Saisondurchschnitte** verdecken Entwicklungen und Rotation (siehe Doppel-Sechs).
 
 ## Ergebnisdaten (CSV und SQLite)
 
@@ -341,6 +373,8 @@ neu geschrieben, damit sie immer zum Code passen.
 
 **Verknüpfung:** über `match_id` (Spiel) und `player_id` (Spieler). Koordinaten in
 StatsBomb-Yards (120 × 80), Leverkusen spielt immer von links nach rechts.
+**Tableau:** Die CSV-Dateien sind als Datenquelle für ein Dashboard in Tableau Public gedacht
+(Verknüpfung über `match_id` und `player_id`).
 **PPDA nie mitteln:** Den Saisonwert bildet man als `SUM(gegnerpaesse_zone) /
 SUM(defensivaktionen_zone)` – genauso wie die Pipeline (13,79).
 
