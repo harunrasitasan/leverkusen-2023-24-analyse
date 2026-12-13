@@ -40,5 +40,7 @@ def test_etl_laeuft(capsys, monkeypatch):
     saison = pd.DataFrame({"ausreichend_minuten": [True]})
     monkeypatch.setattr(etl.transform, "transformiere",
                         lambda d: {**d, "saisonminuten": saison})
+    bericht = pd.DataFrame({"regel": ["a"], "status": ["OK"], "details": [""]})
+    monkeypatch.setattr(etl.dq, "pruefe", lambda d: bericht)
     etl.main()
     assert "Extract" in capsys.readouterr().out

@@ -128,3 +128,17 @@ def test_zeitlich_verkehrter_abschnitt_zaehlt_null():
     verkehrt = pos("45:00", "47:30", 2, 1, start="Tactical Shift",
                    ende="Foul Committed (Second Yellow)")
     assert transform.einsatz_sekunden(verkehrt, ENDE) == 0
+
+
+def test_kein_abschnitt_nach_platzverweis():
+    # Echtes Muster in den Rohdaten (z. B. Thielmann, Köln): Rot bei 11:50, danach
+    # „Tactical Shift“ bis Abpfiff. Es zählen nur die 11:50 Minuten bis zum Platzverweis.
+    events = pd.DataFrame({"match_id": [1, 1], "period": [1, 2],
+                           "minute": [47, 94], "second": [0, 0]})
+    aufstellungen = pd.DataFrame([{
+        "match_id": 1, "team": "Gegner", "player_id": 1, "player_name": "Rot",
+        "positions": [pos("00:00", "11:50", 1, 1, ende="Foul Committed (Red Card)"),
+                      pos("14:51", None, 1, None, start="Tactical Shift")]}])
+    df = transform.spielminuten(aufstellungen, events)
+    assert df.loc[0, "minuten"] == round((11 * 60 + 50) / 60, 2)
+    assert df.loc[0, "platzverweis"]

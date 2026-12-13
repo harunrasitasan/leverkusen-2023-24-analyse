@@ -115,6 +115,12 @@ def spielminuten(aufstellungen: pd.DataFrame, events: pd.DataFrame) -> pd.DataFr
     Spalten: match_id, team, player_id, player_name, minuten, eingesetzt, startelf,
     hauptposition (Position mit der meisten Einsatzzeit), platzverweis.
     Kaderspieler ohne Einsatz bleiben mit 0 Minuten erhalten (wichtig für die DQ-Prüfung).
+
+    Korrektur nach Spielregel: Nach einem Platzverweis zählen keine weiteren Abschnitte.
+    In den StatsBomb-Rohdaten erhält der vom Platz gestellte Spieler teils einen neuen
+    Abschnitt „Tactical Shift … Final Whistle“ – das würde ihm Minuten gutschreiben, die
+    er nicht gespielt hat. Die DQ-Regel ``positionsabschnitte_chronologisch`` meldet diese
+    Rohdatenfehler weiterhin.
     """
     enden = periodenende(events)
     ende_je_spiel = {m: dict(zip(g["period"], g["ende_sek"])) for m, g in enden.groupby("match_id")}
@@ -126,6 +132,8 @@ def spielminuten(aufstellungen: pd.DataFrame, events: pd.DataFrame) -> pd.DataFr
         for pos in positionen:
             sek = einsatz_sekunden(pos, ende_je_spiel[zeile.match_id])
             zeit_je_position[pos["position"]] = zeit_je_position.get(pos["position"], 0) + sek
+            if pos["end_reason"] in PLATZVERWEIS_GRUENDE:
+                break                                   # vom Platz gestellt: keine Rückkehr
         gesamt_sek = sum(zeit_je_position.values())
         zeilen.append({
             "match_id": zeile.match_id,

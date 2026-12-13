@@ -3,9 +3,9 @@
 Aufruf:  .venv/bin/python etl.py
 """
 
-from analyse import config, extract, transform
+from analyse import config, dq, extract, transform
 
-OFFENE_SCHRITTE = ["DQ", "Kennzahlen", "Grafiken", "Load"]
+OFFENE_SCHRITTE = ["Kennzahlen", "Grafiken", "Load"]
 
 
 def main() -> None:
@@ -23,7 +23,16 @@ def main() -> None:
     print(f"  2. Transform: Spielminuten für {len(saison)} {config.TEAM}-Spieler, "
           f"davon {saison['ausreichend_minuten'].sum()} mit ≥ {config.MIN_MINUTEN} Minuten")
 
-    for nr, schritt in enumerate(OFFENE_SCHRITTE, start=3):
+    # 3. Datenqualität – bei FEHLER bricht die Pipeline ab, WARNUNGEN werden dokumentiert
+    bericht = dq.pruefe(daten)
+    daten["dq_bericht"] = bericht
+    print(f"  3. DQ: {len(bericht)} Regeln geprüft – "
+          + ", ".join(f"{n}× {s}" for s, n in bericht["status"].value_counts().items()))
+    for r in bericht[bericht["status"] != "OK"].itertuples():
+        print(f"       {r.status} {r.regel}: {r.details}")
+    dq.stoppe_bei_fehler(bericht)
+
+    for nr, schritt in enumerate(OFFENE_SCHRITTE, start=4):
         print(f"  {nr}. {schritt}: noch nicht umgesetzt")
 
 
