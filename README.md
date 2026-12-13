@@ -13,7 +13,9 @@ Datenanalyse der Bundesliga-Saison 2023/24 von Bayer 04 Leverkusen (28 Siege, 6 
 2. **Pressing:** Wo und wie intensiv hat Leverkusen gepresst und Bälle zurückgewonnen?
 3. **Schlüsselspieler:** Welche Spieler prägten Spielaufbau und Torgefahr?
 
-## Erste Ergebnisse: Progressive Pässe
+## Ergebnisse I – Spielaufbau
+
+### Progressive Pässe
 
 ![Progressive Pässe der Top-6-Spieler](docs/progressive_paesse.png)
 
@@ -36,7 +38,43 @@ insgesamt, Wirtz hat den höchsten Anteil progressiver Pässe an seinen Spielpä
 Die Karten zeigen die Rollen: Tapsoba eröffnet aus der eigenen Hälfte, Wirtz spielt fast
 nur im letzten Drittel, Grimaldo bedient den Strafraum von links.
 
-*Weitere Kennzahlen (Passnetzwerk, Pressing, xG/xA) folgen.*
+### Passnetzwerk
+
+![Passnetzwerk der Stammspieler](docs/passnetzwerk.png)
+
+**Granit Xhaka ist die Schaltzentrale:** Er ist an den vier stärksten Verbindungen der Saison
+beteiligt – mit Palacios (665 Pässe), Tah (524), Tapsoba (432) und Wirtz (420).
+Leverkusen baut aus einer Dreierkette (Tapsoba, Tah, Kossonou) auf; die Schienenspieler
+Grimaldo und Frimpong stehen hoch und breit, Wirtz und Hofmann besetzen die Halbräume
+dahinter.
+
+**Befund Doppel-Sechs:** Xhaka und Palacios haben über die Saison praktisch dieselbe
+Durchschnittsposition (Mitte, knapp hinter der Mittellinie). Beide wechseln innerhalb der
+Spiele die Seiten – ein Saisondurchschnitt kann diese Rotation nicht zeigen, sondern nur
+ihren gemeinsamen Schwerpunkt.
+
+### Progressive Ballführungen nach Zonen
+
+![Progressive Ballführungen nach Startzone](docs/ballfuehrungen_zonen.png)
+
+Leverkusen trägt den Ball in **940 progressiven Ballführungen** nach vorne. 61 % starten im
+Mitteldrittel, nur 8,5 % im Aufbaudrittel – im Aufbau wird gepasst, ab der Mittellinie auch
+gedribbelt. **Der rechte Flügel ist die Dribbel-Seite** (35 % aller progressiven
+Ballführungen, links 23 %); im Angriffsdrittel geht über das Zentrum kaum etwas (1 %).
+
+Zusammen mit den Passkarten ergibt sich ein **asymmetrisches Muster:** links bringt
+Grimaldo den Ball per Pass nach vorne (156 progressive Pässe, 62 progressive Ballführungen),
+rechts trägt Frimpong ihn selbst (66 progressive Pässe, 178 progressive Ballführungen).
+
+| Spieler | Position (meist) | Minuten | Progressive Ballführungen | pro 90 |
+|---|---|---:|---:|---:|
+| Jeremie Frimpong | Rechter Schienenspieler | 2.372 | 178 | 6,75 |
+| Florian Wirtz | Offensives Mittelfeld links | 2.528 | 153 | 5,45 |
+| Nathan Tella | Rechter Schienenspieler | 921 | 36 | 3,52 |
+| Josip Stanišić | Innenverteidiger rechts | 1.377 | 52 | 3,40 |
+| Amine Adli | Offensives Mittelfeld links | 1.002 | 35 | 3,15 |
+
+*Pressing und Schlüsselspieler (xG/xA) folgen.*
 
 ## Methodik
 
@@ -112,6 +150,44 @@ mindestens folgende Distanz näher bringt:
 
 **Quelle:** Wyscout Glossary, *Progressive pass* –
 <https://dataglossary.wyscout.com/progressive_pass/>
+
+### Progressive Ballführung
+
+**Definition (Wyscout, „Progressive run“):** Eine Ballführung (StatsBomb-Event `Carry`: der
+Spieler bewegt sich mit dem Ball am Fuß) ist progressiv, wenn sie den Ball dem Tor um dieselben
+Distanzen näher bringt wie ein progressiver Pass: ≥ 30 m / ≥ 15 m / ≥ 10 m je nach Hälfte.
+Bezugspunkt ist wieder die Tormitte.
+
+- **Warum zusätzlich zu Pässen?** Ein Team kann den Ball auch durch Dribblings vorwärts bringen;
+  nur Pässe zu zählen, würde Spieler wie Frimpong unterschätzen.
+- **Grenzen:** StatsBomb erfasst sehr viele kurze Ballführungen (Median 3 Yards); nur die
+  langen, raumgreifenden überschreiten die Schwellen. Ob ein Gegenspieler überlaufen wurde,
+  misst die Kennzahl nicht.
+
+**Quelle:** Wyscout Glossary, *Progressive run* – <https://dataglossary.wyscout.com/progressive_run/>
+
+### Spielfeldzonen
+
+15 Zonen = **3 Drittel × 5 Kanäle**. Drittel: Aufbau- (x < 40 Yards), Mittel- (40–80),
+Angriffsdrittel (≥ 80). Kanäle an den Strafraum- und Torraumlinien: Flügel (außerhalb des
+Strafraums), **Halbräume** (zwischen Strafraum- und Torraumlinie) und Zentrum (Breite des
+Torraums). Die Halbräume stammen aus der Positionsspiel-Lehre: Ein Spieler dort hat zugleich
+Pass- und Schusswinkel und ist schwerer zu verteidigen als am Flügel. Zonen werden nach dem
+**Startpunkt** der Aktion gezählt.
+
+### Passnetzwerk
+
+- **Knoten:** Stammspieler mit mindestens 17 Startelf-Einsätzen (Hälfte der Saison). Eine feste
+  Elf wäre irreführend: Teilen sich zwei Spieler eine Rolle (z. B. Boniface/Schick im Sturm),
+  fiele sonst eine Position weg.
+- **Zeitraum:** jeweils von Anpfiff bis zum ersten Leverkusener Wechsel, damit nur Phasen einer
+  festen Elf eingehen (≈ 68 % aller Events).
+- **Position:** Durchschnitt aller Orte, an denen der Spieler einen Pass aus dem Spiel gespielt
+  oder angenommen hat.
+- **Verbindungen:** angekommene Pässe aus dem Spiel zwischen zwei Stammspielern, beide Richtungen
+  zusammen; gezeichnet ab 100 Pässen in der Saison.
+- **Grenzen:** Der Saisondurchschnitt mischt Spiele mit unterschiedlicher Besetzung und
+  verwischt Rotationen (siehe Doppel-Sechs). Er zeigt die Struktur, nicht einzelne Spielzüge.
 
 ## Ausführen
 

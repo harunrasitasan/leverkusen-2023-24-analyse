@@ -64,6 +64,14 @@ def ist_progressiver_pass(events: pd.DataFrame) -> pd.Series:
     - Abweichend von Wyscout (zählt auch versuchte Pässe) zählen nur angekommene Pässe
       aus dem laufenden Spiel (siehe :func:`ist_pass_aus_dem_spiel_angekommen`).
     """
+    return ist_pass_aus_dem_spiel_angekommen(events) & _raumgewinn_progressiv(events)
+
+
+def _raumgewinn_progressiv(events: pd.DataFrame) -> pd.Series:
+    """Wyscout-Schwellen (30 / 15 / 10 m) für den Raumgewinn von (x, y) nach (end_x, end_y).
+
+    Gemeinsame Grundlage für progressive Pässe und progressive Ballführungen.
+    """
     gewinn = distanz_zum_tor_m(events["x"], events["y"]) - distanz_zum_tor_m(events["end_x"], events["end_y"])
     start_eigene = events["x"] < MITTELLINIE_X
     ende_eigene = events["end_x"] < MITTELLINIE_X
@@ -74,7 +82,7 @@ def ist_progressiver_pass(events: pd.DataFrame) -> pd.Series:
     schwelle[~start_eigene & ~ende_eigene] = config.PROGRESSIV_GEGNER_HAELFTE_M
 
     # Winzige Toleranz gegen Rundungsfehler der Gleitkommarechnung genau an der Schwelle
-    return ist_pass_aus_dem_spiel_angekommen(events) & (gewinn >= schwelle - 1e-9)
+    return gewinn >= schwelle - 1e-9
 
 
 def pro_90(anzahl: pd.Series, minuten: pd.Series, ausreichend: pd.Series) -> pd.Series:
@@ -118,3 +126,132 @@ def progressive_paesse_pro_spieler(events: pd.DataFrame, saisonminuten: pd.DataF
                "progressive_paesse_pro_90"]
     return (df[spalten].sort_values("progressive_paesse_pro_90", ascending=False, na_position="last")
             .reset_index(drop=True))
+
+
+# --- Progressive Ballführungen -------------------------------------------------------
+
+def ist_progressive_ballfuehrung(events: pd.DataFrame) -> pd.Series:
+    """True für progressive Ballführungen nach der Wyscout-Definition („Progressive run“).
+
+    Eine Ballführung (StatsBomb ``type == "Carry"``: der Spieler bewegt sich mit dem Ball
+    am Fuß) ist progressiv, wenn sie den Ball dem Tor so weit näher bringt wie ein
+    progressiver Pass: ≥ 30 m (eigene Hälfte), ≥ 15 m (über die Mittellinie),
+    ≥ 10 m (gegnerische Hälfte). Bezugspunkt ist die Tormitte.
+
+    Quelle: Wyscout Glossary, „Progressive run“ – https://dataglossary.wyscout.com/progressive_run/
+    """
+    return (events["type"] == "Carry") & _raumgewinn_progressiv(events)
+
+
+def progressive_ballfuehrungen_pro_spieler(events: pd.DataFrame, saisonminuten: pd.DataFrame,
+                                           team: str = config.TEAM) -> pd.DataFrame:
+    """Progressive Ballführungen je Spieler (gesamt und pro 90), sortiert nach pro 90."""
+    team_events = events[events["team"] == team]
+    zaehlung = (team_events.assign(prog=ist_progressive_ballfuehrung(team_events),
+                                   carry=team_events["type"] == "Carry")
+                .groupby("player_id")
+                .agg(ballfuehrungen=("carry", "sum"), progressive_ballfuehrungen=("prog", "sum")))
+    df = saisonminuten.merge(zaehlung, on="player_id", how="left")
+    if "anzeigename" not in df.columns:
+        df["anzeigename"] = df["player_name"]
+    df[["ballfuehrungen", "progressive_ballfuehrungen"]] = (
+        df[["ballfuehrungen", "progressive_ballfuehrungen"]].fillna(0).astype(int))
+    df["progressive_ballfuehrungen_pro_90"] = pro_90(
+        df["progressive_ballfuehrungen"], df["minuten"], df["ausreichend_minuten"]).round(2)
+    spalten = ["player_id", "player_name", "anzeigename", "hauptposition", "minuten",
+               "ausreichend_minuten", "ballfuehrungen", "progressive_ballfuehrungen",
+               "progressive_ballfuehrungen_pro_90"]
+    return (df[spalten].sort_values("progressive_ballfuehrungen_pro_90", ascending=False,
+                                    na_position="last").reset_index(drop=True))
+
+
+# --- Zonen ---------------------------------------------------------------------------
+
+def zone(x: pd.Series, y: pd.Series) -> pd.DataFrame:
+    """Ordnet Koordinaten einer von 15 Zonen zu: 3 Drittel (Länge) × 5 Kanäle (Breite).
+
+    Drittel: Aufbau- (x < 40), Mittel- (40–80), Angriffsdrittel (≥ 80).
+    Kanäle an Strafraum- und Torraumlinien: Flügel (y < 18 bzw. ≥ 62), Halbraum
+    (18–30 bzw. 50–62), Zentrum (30–50). Grenzwerte gehören zur Zone rechts davon.
+    Die Halbräume sind die Kanäle zwischen Flügel und Zentrum – ein zentraler Begriff
+    der Positionsspiel-Lehre, weil Spieler dort gleichzeitig Pass- und Schusswinkel haben.
+    """
+    drittel = pd.cut(x, [-np.inf, *config.DRITTEL_GRENZEN_X, np.inf], right=False,
+                     labels=config.DRITTEL_NAMEN)
+    kanal = pd.cut(y, [-np.inf, *config.KANAL_GRENZEN_Y, np.inf], right=False,
+                   labels=config.KANAL_NAMEN)
+    return pd.DataFrame({"drittel": drittel, "kanal": kanal}, index=x.index)
+
+
+def ballfuehrungen_nach_zonen(events: pd.DataFrame, team: str = config.TEAM) -> pd.DataFrame:
+    """Ballführungen und progressive Ballführungen je Startzone (alle 15 Zonen, auch leere).
+
+    Spalten: drittel, kanal, ballfuehrungen, progressive_ballfuehrungen,
+    anteil_an_progressiven (Anteil der Zone an allen progressiven Ballführungen des Teams).
+    """
+    carries = events[(events["team"] == team) & (events["type"] == "Carry")]
+    df = zone(carries["x"], carries["y"]).assign(prog=ist_progressive_ballfuehrung(carries))
+    tabelle = (df.groupby(["drittel", "kanal"], observed=False)
+                 .agg(ballfuehrungen=("prog", "size"), progressive_ballfuehrungen=("prog", "sum"))
+                 .reset_index())
+    tabelle["progressive_ballfuehrungen"] = tabelle["progressive_ballfuehrungen"].astype(int)
+    gesamt = tabelle["progressive_ballfuehrungen"].sum()
+    tabelle["anteil_an_progressiven"] = (tabelle["progressive_ballfuehrungen"] / gesamt).round(3) if gesamt else 0.0
+    return tabelle
+
+
+# --- Passnetzwerk --------------------------------------------------------------------
+
+def startelf_phasen(events: pd.DataFrame, team: str = config.TEAM) -> pd.Series:
+    """True für Events, die vor dem ersten Wechsel des Teams im jeweiligen Spiel liegen.
+
+    Warum nur bis zum ersten Wechsel? Ein Passnetzwerk zeigt das Zusammenspiel einer festen
+    Elf. Nach Wechseln stehen andere Spieler auf dem Platz, die Durchschnittspositionen
+    würden verwischen. Die Reihenfolge der Events liefert die StatsBomb-Spalte ``index``.
+    """
+    wechsel = events[(events["team"] == team) & (events["type"] == "Substitution")]
+    erster_wechsel = wechsel.groupby("match_id")["index"].min()
+    grenze = events["match_id"].map(erster_wechsel).fillna(np.inf)   # ohne Wechsel: ganzes Spiel
+    return events["index"] < grenze
+
+
+def passnetzwerk(events: pd.DataFrame, spielminuten: pd.DataFrame, team: str = config.TEAM,
+                 min_starts: int = config.STAMMSPIELER_MIN_STARTS) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Saison-Passnetzwerk eines Teams aus allen Startelf-Phasen (Anpfiff bis erster Wechsel).
+
+    Knoten (Spieler): Stammspieler, d. h. mindestens ``min_starts`` Startelf-Einsätze
+    (Standard: die Hälfte der Spiele). Eine feste Zahl von 11 wäre irreführend: Teilen sich
+    zwei Spieler eine Rolle über die Saison, fiele sonst eine ganze Position weg.
+    Position = Durchschnitt aller Orte, an denen der
+    Spieler in Startelf-Phasen einen Pass aus dem Spiel gespielt oder angenommen hat.
+    ``paesse`` = Anzahl seiner angekommenen Pässe aus dem Spiel in diesen Phasen.
+
+    Kanten (Verbindungen): angekommene Pässe aus dem Spiel zwischen zwei Knoten-Spielern,
+    beide Richtungen zusammengezählt (A→B + B→A).
+
+    Rückgabe: (knoten, kanten). Knoten-Spalten: player_id, x, y, paesse, starts.
+    Kanten-Spalten: spieler_a, spieler_b, paesse (spieler_a < spieler_b).
+    """
+    team_minuten = spielminuten[spielminuten["team"] == team]
+    starts = team_minuten.groupby("player_id")["startelf"].sum()
+    spieler = starts[starts >= min_starts].index
+
+    phase = events[startelf_phasen(events, team) & (events["team"] == team)]
+    paesse = phase[ist_pass_aus_dem_spiel_angekommen(phase)
+                   & phase["player_id"].isin(spieler) & phase["pass_recipient_id"].isin(spieler)]
+    annahmen = phase[(phase["type"] == "Ball Receipt*") & phase["ball_receipt_outcome"].isna()
+                     & phase["player_id"].isin(spieler)]
+
+    # Durchschnittsposition aus Pass-Startorten und Annahmeorten
+    orte = pd.concat([paesse[["player_id", "x", "y"]], annahmen[["player_id", "x", "y"]]])
+    knoten = orte.groupby("player_id")[["x", "y"]].mean()
+    knoten["paesse"] = paesse.groupby("player_id").size()
+    knoten = knoten.fillna({"paesse": 0}).astype({"paesse": int})
+    knoten["starts"] = starts.reindex(knoten.index).astype(int)
+    knoten = knoten.reset_index()
+
+    paar = pd.DataFrame({"spieler_a": paesse[["player_id", "pass_recipient_id"]].min(axis=1).astype(int),
+                         "spieler_b": paesse[["player_id", "pass_recipient_id"]].max(axis=1).astype(int)})
+    kanten = (paar.groupby(["spieler_a", "spieler_b"]).size().rename("paesse")
+              .reset_index().sort_values("paesse", ascending=False, ignore_index=True))
+    return knoten, kanten

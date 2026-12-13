@@ -45,3 +45,20 @@ AUSGESCHLOSSENE_PASSTYPEN = ("Corner", "Free Kick", "Throw-in", "Goal Kick", "Ki
 PPDA_ZONE_ANTEIL = 0.60
 # High Turnover: Ballgewinn höchstens 40 m vor dem gegnerischen Tor.
 HIGH_TURNOVER_DISTANZ_M = 40.0
+
+# --- Spielfeldzonen (3 Drittel × 5 Kanäle) -------------------------------------
+# Drittel entlang der Länge: Aufbau-, Mittel-, Angriffsdrittel (je 40 Yards).
+DRITTEL_GRENZEN_X = (40.0, 80.0)
+DRITTEL_NAMEN = ("Aufbaudrittel", "Mitteldrittel", "Angriffsdrittel")
+# Kanäle entlang der Breite, an den Strafraum- und Torraumlinien ausgerichtet
+# (Strafraum y 18–62, Torraum y 30–50). y = 0 ist aus Sicht des angreifenden
+# Teams die linke Seitenlinie.
+KANAL_GRENZEN_Y = (18.0, 30.0, 50.0, 62.0)
+KANAL_NAMEN = ("Flügel links", "Halbraum links", "Zentrum", "Halbraum rechts", "Flügel rechts")
+
+# --- Passnetzwerk ------------------------------------------------------------------
+# Knoten = Stammspieler: mindestens in der Hälfte der Spiele in der Startelf (≥ 17 von 34).
+STAMMSPIELER_MIN_STARTS = ERWARTETE_SPIELE // 2
+# Verbindungen mit weniger Pässen (Saisonsumme, beide Richtungen) werden nicht gezeichnet,
+# damit das Netzwerk lesbar bleibt.
+PASSNETZ_MIN_PAESSE = 100

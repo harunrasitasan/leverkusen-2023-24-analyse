@@ -125,3 +125,92 @@ def test_progressive_paesse_pro_spieler():
     assert math.isnan(df.loc["B", "progressive_paesse_pro_90"])  # zu wenig Minuten
     assert df.loc["C", "progressive_paesse"] == 0                # ohne Pass → 0, nicht NaN
     assert list(df.index)[-1] == "B"                             # ohne Pro-90-Wert ans Ende
+
+
+# --- Progressive Ballführungen -------------------------------------------------------
+
+def test_progressive_ballfuehrung_gleiche_schwellen_wie_pass():
+    carries = pd.DataFrame([pass_event(80.0, 80.0 + 9.9 * M, typ="Carry"),
+                            pass_event(80.0, 80.0 + 10.0 * M, typ="Carry"),
+                            pass_event(10.0, 10.0 + 29.9 * M, typ="Carry"),
+                            pass_event(80.0, 110.0, typ="Pass")])     # Pass ist keine Ballführung
+    assert kennzahlen.ist_progressive_ballfuehrung(carries).tolist() == [False, True, False, False]
+
+
+def test_progressive_ballfuehrungen_pro_spieler():
+    events = pd.DataFrame([pass_event(80.0, 100.0, typ="Carry", player_id=1),
+                           pass_event(80.0, 82.0, typ="Carry", player_id=1),
+                           pass_event(80.0, 100.0, typ="Carry", player_id=9, team="Gegner")])
+    saison = pd.DataFrame({"player_id": [1], "player_name": ["A"], "hauptposition": "Wing",
+                           "minuten": [900.0], "ausreichend_minuten": [True]})
+    df = kennzahlen.progressive_ballfuehrungen_pro_spieler(events, saison)
+    assert df.loc[0, ["ballfuehrungen", "progressive_ballfuehrungen"]].tolist() == [2, 1]
+    assert df.loc[0, "progressive_ballfuehrungen_pro_90"] == 0.1
+
+
+# --- Zonen ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("x, y, drittel, kanal", [
+    (10.0, 5.0, "Aufbaudrittel", "Flügel links"),
+    (39.9, 18.0, "Aufbaudrittel", "Halbraum links"),     # y = 18 gehört schon zum Halbraum
+    (40.0, 40.0, "Mitteldrittel", "Zentrum"),             # x = 40 gehört schon zum Mitteldrittel
+    (80.0, 55.0, "Angriffsdrittel", "Halbraum rechts"),
+    (120.0, 80.0, "Angriffsdrittel", "Flügel rechts"),
+])
+def test_zone(x, y, drittel, kanal):
+    z = kennzahlen.zone(pd.Series([x]), pd.Series([y]))
+    assert (z.loc[0, "drittel"], z.loc[0, "kanal"]) == (drittel, kanal)
+
+
+def test_ballfuehrungen_nach_zonen_hat_alle_15_zonen():
+    events = pd.DataFrame([pass_event(85.0, 105.0, y=10.0, end_y=10.0, typ="Carry"),  # progressiv
+                           pass_event(85.0, 86.0, y=10.0, end_y=10.0, typ="Carry"),
+                           pass_event(50.0, 51.0, typ="Carry")])
+    z = kennzahlen.ballfuehrungen_nach_zonen(events)
+    assert len(z) == 15
+    fluegel = z[(z["drittel"] == "Angriffsdrittel") & (z["kanal"] == "Flügel links")].iloc[0]
+    assert (fluegel["ballfuehrungen"], fluegel["progressive_ballfuehrungen"]) == (2, 1)
+    assert fluegel["anteil_an_progressiven"] == 1.0
+    assert z["ballfuehrungen"].sum() == 3
+
+
+# --- Passnetzwerk --------------------------------------------------------------------
+
+def test_startelf_phasen_endet_beim_ersten_wechsel():
+    events = pd.DataFrame({"match_id": [1, 1, 1, 1, 2], "index": [1, 2, 3, 4, 1],
+                           "team": [config.TEAM] * 5,
+                           "type": ["Pass", "Substitution", "Pass", "Substitution", "Pass"]})
+    # Spiel 1: nur vor dem ersten Wechsel (index 2); Spiel 2 ohne Wechsel: komplett
+    assert kennzahlen.startelf_phasen(events).tolist() == [True, False, False, False, True]
+
+
+def test_startelf_phasen_ignoriert_gegnerwechsel():
+    events = pd.DataFrame({"match_id": [1, 1, 1], "index": [1, 2, 3],
+                           "team": [config.TEAM, "Gegner", config.TEAM],
+                           "type": ["Pass", "Substitution", "Pass"]})
+    assert kennzahlen.startelf_phasen(events).tolist() == [True, True, True]
+
+
+def test_passnetzwerk():
+    def p(von, an, x, y, index, outcome=None):
+        return {"match_id": 1, "index": index, "team": config.TEAM, "type": "Pass",
+                "player_id": von, "pass_recipient_id": an, "x": x, "y": y,
+                "pass_outcome": outcome, "pass_type": None, "ball_receipt_outcome": None}
+
+    events = pd.DataFrame([
+        p(1, 2, 20.0, 40.0, 1), p(2, 1, 40.0, 40.0, 2), p(1, 2, 20.0, 40.0, 3),
+        p(1, 3, 20.0, 40.0, 4),                          # 3 ist kein Stammspieler
+        p(2, 1, 40.0, 40.0, 5, outcome="Incomplete"),     # nicht angekommen
+        {"match_id": 1, "index": 6, "team": config.TEAM, "type": "Substitution",
+         "player_id": 2, "pass_recipient_id": None, "x": None, "y": None,
+         "pass_outcome": None, "pass_type": None, "ball_receipt_outcome": None},
+        p(1, 2, 20.0, 40.0, 7),                          # nach dem ersten Wechsel
+    ])
+    minuten = pd.DataFrame({"team": config.TEAM, "player_id": [1, 2, 3],
+                            "startelf": [True, True, False], "minuten": [90.0, 60.0, 30.0]})
+    knoten, kanten = kennzahlen.passnetzwerk(events, minuten, min_starts=1)
+
+    assert set(knoten["player_id"]) == {1, 2}
+    assert knoten.set_index("player_id").loc[1, "paesse"] == 2      # nur Pässe an Stammspieler
+    assert knoten.set_index("player_id").loc[1, "x"] == 20.0
+    assert kanten.to_dict("records") == [{"spieler_a": 1, "spieler_b": 2, "paesse": 3}]

@@ -31,23 +31,27 @@ def test_config_schwellenwerte():
 
 
 def test_etl_laeuft(capsys, monkeypatch):
+    """Ablauf von etl.py: alle Schritte werden aufgerufen und ausgegeben (ohne Netz, ohne Dateien)."""
     import pandas as pd
 
     import etl
-    # Extract durch Fake ersetzen, damit der Test ohne Netz und Cache läuft
-    leer = {"spiele": pd.DataFrame(), "events": pd.DataFrame(), "aufstellungen": pd.DataFrame()}
-    monkeypatch.setattr(etl.extract, "extrahiere", lambda: leer)
-    saison = pd.DataFrame({"ausreichend_minuten": [True]})
-    monkeypatch.setattr(etl.transform, "transformiere",
-                        lambda d: {**d, "saisonminuten": saison})
-    bericht = pd.DataFrame({"regel": ["a"], "status": ["OK"], "details": [""]})
-    monkeypatch.setattr(etl.dq, "pruefe", lambda d: bericht)
-    events = pd.DataFrame({"ist_leverkusen": [True]})
-    monkeypatch.setattr(etl.transform, "transformiere",
-                        lambda d: {**d, "saisonminuten": saison, "events": events,
-                                   "spiele": pd.DataFrame({"match_id": [1]})})
+
+    leer = pd.DataFrame({"progressive_ballfuehrungen": [0], "ausreichend_minuten": [True],
+                         "player_id": [1], "anzeigename": ["A"], "ist_leverkusen": [True],
+                         "match_id": [1], "regel": ["a"], "status": ["OK"], "details": [""]})
+    daten = {n: leer for n in ("spiele", "events", "aufstellungen", "saisonminuten", "spielminuten")}
+    monkeypatch.setattr(etl.extract, "extrahiere", lambda: daten)
+    monkeypatch.setattr(etl.transform, "transformiere", lambda d: d)
+    monkeypatch.setattr(etl.dq, "pruefe", lambda d: leer)
+    for name in ("progressive_paesse_pro_spieler", "progressive_ballfuehrungen_pro_spieler",
+                 "ballfuehrungen_nach_zonen"):
+        monkeypatch.setattr(etl.kennzahlen, name, lambda *a: leer)
     monkeypatch.setattr(etl.kennzahlen, "ist_progressiver_pass", lambda e: e["ist_leverkusen"])
-    monkeypatch.setattr(etl.kennzahlen, "progressive_paesse_pro_spieler", lambda e, s: pd.DataFrame())
-    monkeypatch.setattr(etl.grafiken, "karte_progressive_paesse", lambda *a: None)
+    monkeypatch.setattr(etl.kennzahlen, "passnetzwerk", lambda *a: (leer, leer))
+    for name in ("karte_progressive_paesse", "karte_passnetzwerk", "karte_ballfuehrungen_zonen"):
+        monkeypatch.setattr(etl.grafiken, name, lambda *a: None)
+
     etl.main()
-    assert "Extract" in capsys.readouterr().out
+    ausgabe = capsys.readouterr().out
+    for schritt in ("Extract", "Transform", "DQ", "Kennzahlen", "Grafiken", "Load"):
+        assert schritt in ausgabe

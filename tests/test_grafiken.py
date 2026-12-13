@@ -28,3 +28,35 @@ def test_karte_progressive_paesse(tmp_path):
     assert any(config.QUELLE in t for t in texte)                 # Quellenpflicht
     alle = " ".join(t.get_text() for ax in fig.axes for t in ax.texts)
     assert "A" in alle and "B" in alle and "C" not in alle.split()  # C unter Mindestminuten
+
+
+def _quelle_auf(fig):
+    return any(config.QUELLE in t.get_text() for t in fig.texts)
+
+
+def test_karte_passnetzwerk(tmp_path):
+    knoten = pd.DataFrame({"player_id": [1, 2, 3], "x": [20.0, 60.0, 60.5],
+                           "y": [40.0, 40.0, 40.5], "paesse": [100, 300, 200]})
+    kanten = pd.DataFrame({"spieler_a": [1, 2], "spieler_b": [2, 3], "paesse": [150, 50]})
+    namen = pd.Series({1: "Max Muster", 2: "Erik Beispiel", 3: "Tom Test"})
+    pfad = tmp_path / "netz.png"
+    fig = grafiken.karte_passnetzwerk(knoten, kanten, namen, pfad, min_paesse=100)
+
+    assert pfad.exists() and _quelle_auf(fig)
+    beschriftungen = [t.get_text() for t in fig.axes[0].texts]
+    assert {"Muster", "Beispiel", "Test"} <= set(beschriftungen)
+    # Fast deckungsgleiche Spieler (2 und 3) bekommen getrennte Beschriftungsorte
+    orte = {t.get_text(): t.get_position() for t in fig.axes[0].texts}
+    assert orte["Beispiel"] != orte["Test"]
+
+
+def test_karte_ballfuehrungen_zonen(tmp_path):
+    from analyse import kennzahlen
+    leer = kennzahlen.ballfuehrungen_nach_zonen(pd.DataFrame(
+        {"team": [config.TEAM], "type": ["Carry"], "x": [85.0], "y": [10.0],
+         "end_x": [105.0], "end_y": [10.0]}))
+    pfad = tmp_path / "zonen.png"
+    fig = grafiken.karte_ballfuehrungen_zonen(leer, pfad)
+    assert pfad.exists() and _quelle_auf(fig)
+    zonen_texte = [t.get_text() for t in fig.axes[0].texts if "%" in t.get_text()]
+    assert len(zonen_texte) == 15                         # jede Zone ist beschriftet

@@ -38,13 +38,25 @@ def main() -> None:
     progressive = lev[kennzahlen.ist_progressiver_pass(lev)]
     pp_spieler = kennzahlen.progressive_paesse_pro_spieler(events, daten["saisonminuten"])
     daten["progressive_paesse_spieler"] = pp_spieler
+    daten["progressive_ballfuehrungen_spieler"] = kennzahlen.progressive_ballfuehrungen_pro_spieler(
+        events, daten["saisonminuten"])
+    zonen = kennzahlen.ballfuehrungen_nach_zonen(events)
+    daten["ballfuehrungen_zonen"] = zonen
+    knoten, kanten = kennzahlen.passnetzwerk(events, daten["spielminuten"])
+    daten["passnetz_knoten"], daten["passnetz_kanten"] = knoten, kanten
     print(f"  4. Kennzahlen: {grafiken.zahl_de(len(progressive))} progressive Pässe "
-          f"({grafiken.zahl_de(len(progressive) / len(daten['spiele']), 1)} pro Spiel)")
+          f"({grafiken.zahl_de(len(progressive) / len(daten['spiele']), 1)} pro Spiel), "
+          f"{grafiken.zahl_de(zonen['progressive_ballfuehrungen'].sum())} progressive Ballführungen, "
+          f"Passnetzwerk mit {len(knoten)} Stammspielern")
 
     # 5. Grafiken
-    pfad = config.DOCS_DIR / "progressive_paesse.png"
-    grafiken.karte_progressive_paesse(progressive, pp_spieler, pfad)
-    print(f"  5. Grafiken: {pfad.relative_to(config.PROJEKT_DIR)}")
+    namen = daten["saisonminuten"].set_index("player_id")["anzeigename"]
+    pfade = [config.DOCS_DIR / n for n in
+             ("progressive_paesse.png", "passnetzwerk.png", "ballfuehrungen_zonen.png")]
+    grafiken.karte_progressive_paesse(progressive, pp_spieler, pfade[0])
+    grafiken.karte_passnetzwerk(knoten, kanten, namen, pfade[1])
+    grafiken.karte_ballfuehrungen_zonen(zonen, pfade[2])
+    print("  5. Grafiken: " + ", ".join(str(p.relative_to(config.PROJEKT_DIR)) for p in pfade))
 
     for nr, schritt in enumerate(OFFENE_SCHRITTE, start=6):
         print(f"  {nr}. {schritt}: noch nicht umgesetzt")
