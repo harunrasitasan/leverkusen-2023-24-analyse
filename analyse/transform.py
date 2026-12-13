@@ -109,10 +109,17 @@ def einsatz_sekunden(position: dict, perioden_ende: dict[int, int]) -> int:
     return summe
 
 
+def _anzeigename(zeile) -> str:
+    """Bekannter Name des Spielers: StatsBomb-Spitzname, falls vorhanden, sonst voller Name."""
+    spitzname = getattr(zeile, "player_nickname", None)
+    return spitzname if isinstance(spitzname, str) and spitzname else zeile.player_name
+
+
 def spielminuten(aufstellungen: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
     """Spielminuten je Spieler und Spiel (beide Teams).
 
-    Spalten: match_id, team, player_id, player_name, minuten, eingesetzt, startelf,
+    Spalten: match_id, team, player_id, player_name, anzeigename (StatsBomb-Spitzname,
+    sonst voller Name – z. B. „Álex Grimaldo“), minuten, eingesetzt, startelf,
     hauptposition (Position mit der meisten Einsatzzeit), platzverweis.
     Kaderspieler ohne Einsatz bleiben mit 0 Minuten erhalten (wichtig für die DQ-Prüfung).
 
@@ -140,6 +147,7 @@ def spielminuten(aufstellungen: pd.DataFrame, events: pd.DataFrame) -> pd.DataFr
             "team": zeile.team,
             "player_id": zeile.player_id,
             "player_name": zeile.player_name,
+            "anzeigename": _anzeigename(zeile),
             "minuten": round(gesamt_sek / 60, 2),
             "eingesetzt": bool(positionen),
             "startelf": any(p["start_reason"] == "Starting XI" for p in positionen),
@@ -152,12 +160,15 @@ def spielminuten(aufstellungen: pd.DataFrame, events: pd.DataFrame) -> pd.DataFr
 def saisonminuten(spielminuten_df: pd.DataFrame, team: str = config.TEAM) -> pd.DataFrame:
     """Saisonsumme je Spieler eines Teams, absteigend nach Minuten.
 
-    Spalten: player_id, player_name, minuten, einsaetze, startelf, hauptposition,
+    Spalten: player_id, player_name, anzeigename, minuten, einsaetze, startelf, hauptposition,
     ausreichend_minuten (True ab config.MIN_MINUTEN – Voraussetzung für Pro-90-Werte).
     """
     df = spielminuten_df[(spielminuten_df["team"] == team) & spielminuten_df["eingesetzt"]]
+    if "anzeigename" not in df.columns:
+        df = df.assign(anzeigename=df["player_name"])
     saison = (df.groupby(["player_id", "player_name"], as_index=False)
-                .agg(minuten=("minuten", "sum"),
+                .agg(anzeigename=("anzeigename", "first"),
+                     minuten=("minuten", "sum"),
                      einsaetze=("match_id", "nunique"),
                      startelf=("startelf", "sum"),
                      hauptposition=("hauptposition", lambda s: s.mode().iat[0])))

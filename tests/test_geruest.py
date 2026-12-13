@@ -42,5 +42,12 @@ def test_etl_laeuft(capsys, monkeypatch):
                         lambda d: {**d, "saisonminuten": saison})
     bericht = pd.DataFrame({"regel": ["a"], "status": ["OK"], "details": [""]})
     monkeypatch.setattr(etl.dq, "pruefe", lambda d: bericht)
+    events = pd.DataFrame({"ist_leverkusen": [True]})
+    monkeypatch.setattr(etl.transform, "transformiere",
+                        lambda d: {**d, "saisonminuten": saison, "events": events,
+                                   "spiele": pd.DataFrame({"match_id": [1]})})
+    monkeypatch.setattr(etl.kennzahlen, "ist_progressiver_pass", lambda e: e["ist_leverkusen"])
+    monkeypatch.setattr(etl.kennzahlen, "progressive_paesse_pro_spieler", lambda e, s: pd.DataFrame())
+    monkeypatch.setattr(etl.grafiken, "karte_progressive_paesse", lambda *a: None)
     etl.main()
     assert "Extract" in capsys.readouterr().out

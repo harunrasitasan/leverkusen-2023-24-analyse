@@ -3,9 +3,9 @@
 Aufruf:  .venv/bin/python etl.py
 """
 
-from analyse import config, dq, extract, transform
+from analyse import config, dq, extract, grafiken, kennzahlen, transform
 
-OFFENE_SCHRITTE = ["Kennzahlen", "Grafiken", "Load"]
+OFFENE_SCHRITTE = ["Load"]
 
 
 def main() -> None:
@@ -32,7 +32,21 @@ def main() -> None:
         print(f"       {r.status} {r.regel}: {r.details}")
     dq.stoppe_bei_fehler(bericht)
 
-    for nr, schritt in enumerate(OFFENE_SCHRITTE, start=4):
+    # 4. Kennzahlen
+    events = daten["events"]
+    lev = events[events["ist_leverkusen"]]
+    progressive = lev[kennzahlen.ist_progressiver_pass(lev)]
+    pp_spieler = kennzahlen.progressive_paesse_pro_spieler(events, daten["saisonminuten"])
+    daten["progressive_paesse_spieler"] = pp_spieler
+    print(f"  4. Kennzahlen: {grafiken.zahl_de(len(progressive))} progressive Pässe "
+          f"({grafiken.zahl_de(len(progressive) / len(daten['spiele']), 1)} pro Spiel)")
+
+    # 5. Grafiken
+    pfad = config.DOCS_DIR / "progressive_paesse.png"
+    grafiken.karte_progressive_paesse(progressive, pp_spieler, pfad)
+    print(f"  5. Grafiken: {pfad.relative_to(config.PROJEKT_DIR)}")
+
+    for nr, schritt in enumerate(OFFENE_SCHRITTE, start=6):
         print(f"  {nr}. {schritt}: noch nicht umgesetzt")
 
 
