@@ -563,6 +563,7 @@ def _teamwerte(spiel: pd.DataFrame, team: str) -> dict[str, float]:
         "progressive_paesse": int(ist_progressiver_pass(ev).sum()),
         "progressive_ballfuehrungen": int(ist_progressive_ballfuehrung(ev).sum()),
         "schuesse": len(schuesse),
+        "xg": float(schuesse["shot_statsbomb_xg"].sum()),
         "npxg": float(schuesse.loc[~elfmeter, "shot_statsbomb_xg"].sum()),
         "tore": int((schuesse["shot_outcome"] == "Goal").sum() + (ev["type"] == "Own Goal For").sum()),
         "gegnerpaesse_zone": int(ppda["gegnerpaesse"]),
@@ -603,7 +604,7 @@ def teamvergleich_je_spiel(events: pd.DataFrame, team: str = config.TEAM) -> pd.
     for spalte, (zaehler, nenner) in _QUOTEN.items():
         faktor = 100 if spalte in _JE_100 else 1
         df[spalte] = (faktor * df[zaehler] / df[nenner].replace(0, np.nan)).round(3)
-    df["npxg"] = df["npxg"].round(2)
+    df[["xg", "npxg"]] = df[["xg", "npxg"]].round(2)
     return df
 
 
@@ -832,3 +833,104 @@ def schlussphase_kennzahlen(tore: pd.DataFrame) -> dict[str, int]:
         "punkte_durch_spaete_gegentore": int(gegen["punktwert"].sum()),
         "spiele_mit_punkten_durch_spaete_tore": int(eigene.loc[eigene["punktwert"] > 0, "match_id"].nunique()),
     }
+
+
+# --- Einzelne Spiele ------------------------------------------------------------------
+
+def spieluebersicht(spiele: pd.DataFrame, vergleich_spiele: pd.DataFrame,
+                    tore: pd.DataFrame, team: str = config.TEAM) -> pd.DataFrame:
+    """Eine Zeile je Spiel: Ergebnis neben den wichtigsten Kennzahlen beider Teams.
+
+    - ``xg`` / ``xg_gegner``: **mit** Elfmetern, weil auch das Ergebnis Elfmetertore enthält –
+      so lassen sich Ergebnis und Chancen direkt vergleichen. npxG steht zusätzlich daneben.
+    - ``xg_differenz``: xG − xG des Gegners. Positiv = mehr und bessere Chancen.
+    - ``punkte_spaete_tore``: Summe der Punktwerte eigener Tore ab der Schlussphase.
+
+    Grenze: Ein einzelnes Spiel ist eine kleine Stichprobe. Eine xG-Differenz zeigt eine
+    Tendenz, kein Urteil über „verdient“ oder „unverdient“.
+    """
+    heim = spiele["home_team"] == team
+    basis = pd.DataFrame({
+        "match_id": spiele["match_id"], "spieltag": spiele["match_week"],
+        "datum": pd.to_datetime(spiele["match_date"]).dt.date.astype(str),
+        "gegner": spiele["away_team"].where(heim, spiele["home_team"]), "heim": heim,
+    })
+    eigen = vergleich_spiele[vergleich_spiele["seite"] == "team"].set_index("match_id")
+    gegen = vergleich_spiele[vergleich_spiele["seite"] == "gegner"].set_index("match_id")
+    werte = pd.DataFrame({
+        "tore": eigen["tore"], "gegentore": gegen["tore"],
+        "xg": eigen["xg"], "xg_gegner": gegen["xg"],
+        "npxg": eigen["npxg"], "npxg_gegner": gegen["npxg"],
+        "schuesse": eigen["schuesse"], "schuesse_gegner": gegen["schuesse"],
+        "passanteil": eigen["passanteil"], "ppda": eigen["ppda"],
+    })
+    spaet = tore[tore["spaet"] & (tore["richtung"] == 1)].groupby("match_id")["punktwert"].sum()
+    df = basis.merge(werte, left_on="match_id", right_index=True, how="left")
+    df["ergebnis"] = np.select([df["tore"] > df["gegentore"], df["tore"] < df["gegentore"]],
+                               ["S", "N"], "U")
+    df["xg_differenz"] = (df["xg"] - df["xg_gegner"]).round(2)
+    df["punkte_spaete_tore"] = df["match_id"].map(spaet).fillna(0).astype(int)
+    return df.sort_values("spieltag").reset_index(drop=True)
+
+
+def xg_verlauf(events: pd.DataFrame, match_id: int) -> pd.DataFrame:
+    """Alle Schüsse und Eigentore eines Spiels in zeitlicher Reihenfolge mit kumuliertem xG je Team.
+
+    ``zeit``: Spielminute als Kommazahl (Spieluhr, 2. Halbzeit ab 45). Eigentore haben kein xG
+    (0), zählen aber als Tor für das begünstigte Team.
+    ``zeit_fortlaufend``: tatsächlich gespielte Zeit. Die Spieluhr beginnt die 2. Halbzeit
+    wieder bei 45:00, deshalb wird sie um die Nachspielzeit der 1. Halbzeit verschoben –
+    sonst lägen Nachspielzeit und Beginn der 2. Halbzeit übereinander.
+    ``df.attrs``: ``halbzeit1_ende`` und ``spielende`` (fortlaufende Minuten).
+    Spalten: team, player_id, zeit, zeit_fortlaufend, period, player, xg, tor, xg_kumuliert.
+    """
+    spiel = events[events["match_id"] == match_id].sort_values("index")
+    teams = set(spiel["team"].dropna())
+    tor = pd.Series(False, index=spiel.index)
+    for t in teams:
+        tor |= ist_tor_fuer(spiel, t)
+    auswahl = spiel[(spiel["type"] == "Shot") | (spiel["type"] == "Own Goal For")]
+    zeit_alle = spiel["minute"] + spiel["second"] / 60
+    halbzeit1_ende = zeit_alle[spiel["period"] == 1].max()
+    verschiebung = max(halbzeit1_ende - 45, 0)
+    df = pd.DataFrame({
+        "team": auswahl["team"], "player_id": auswahl.get("player_id"),
+        "zeit": auswahl["minute"] + auswahl["second"] / 60,
+        "period": auswahl["period"], "player": auswahl["player"],
+        "xg": auswahl["shot_statsbomb_xg"].fillna(0.0), "tor": tor.loc[auswahl.index],
+    })
+    df.insert(3, "zeit_fortlaufend", df["zeit"] + np.where(df["period"] >= 2, verschiebung, 0))
+    df["xg_kumuliert"] = df.groupby("team")["xg"].cumsum().round(3)
+    df = df.reset_index(drop=True)
+    df.attrs = {"halbzeit1_ende": float(halbzeit1_ende),
+                "spielende": float(zeit_alle.max() + verschiebung)}
+    return df
+
+
+def spieler_im_spiel(events: pd.DataFrame, spielminuten: pd.DataFrame, match_id: int,
+                     team: str = config.TEAM) -> pd.DataFrame:
+    """Leverkusen-Spieler in einem Spiel: Minuten, Schüsse, Tore, xG, xA, progressive Aktionen
+    (Pässe + Ballführungen) und Pressures. Gleiche Definitionen wie in der Saisonauswertung.
+
+    Sortiert nach xG + xA. Spalten: player_id, anzeigename, minuten, startelf, schuesse, tore,
+    xg, xa, progressive_aktionen, pressures.
+    """
+    spiel = events[events["match_id"] == match_id]
+    minuten = spielminuten[(spielminuten["match_id"] == match_id) & (spielminuten["team"] == team)
+                           & spielminuten["eingesetzt"]]
+    tg = torgefahr_pro_spieler(spiel, team).set_index("player_id")
+    eigen = spiel[spiel["team"] == team]
+    progressiv = eigen[ist_progressiver_pass(eigen) | ist_progressive_ballfuehrung(eigen)]
+    pressures = eigen[eigen["type"] == "Pressure"]
+
+    df = minuten[["player_id", "anzeigename", "minuten", "startelf"]].copy()
+    df["schuesse"] = df["player_id"].map(tg["schuesse"]).fillna(0).astype(int)
+    df["tore"] = df["player_id"].map(tg["tore"]).fillna(0).astype(int)
+    df["xg"] = df["player_id"].map(tg["xg"]).fillna(0.0)
+    df["xa"] = df["player_id"].map(tg["xa"]).fillna(0.0)
+    df["progressive_aktionen"] = df["player_id"].map(progressiv.groupby("player_id").size()).fillna(0).astype(int)
+    df["pressures"] = df["player_id"].map(pressures.groupby("player_id").size()).fillna(0).astype(int)
+    df["minuten"] = df["minuten"].round(0).astype(int)
+    return (df.assign(_rang=df["xg"] + df["xa"])
+              .sort_values(["_rang", "progressive_aktionen"], ascending=False)
+              .drop(columns="_rang").reset_index(drop=True))

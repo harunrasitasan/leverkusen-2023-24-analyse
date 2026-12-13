@@ -49,12 +49,15 @@ def test_etl_laeuft(capsys, monkeypatch):
                  "ballfuehrungen_nach_zonen", "ppda_je_spiel", "ppda_gegner_je_spiel",
                  "pressures_nach_zonen", "ballgewinne", "ballgewinne_nach_zonen",
                  "torgefahr_pro_spieler", "spielerprofile", "teamvergleich_je_spiel",
-                 "vergleich_nach_spielstand", "tore_nach_spielphase", "tore_mit_punktwert"):
+                 "vergleich_nach_spielstand", "tore_nach_spielphase", "tore_mit_punktwert",
+                 "spieluebersicht"):
         monkeypatch.setattr(etl.kennzahlen, name, lambda *a: leer)
     monkeypatch.setattr(etl.kennzahlen, "ist_progressiver_pass", lambda e: e["ist_leverkusen"])
     monkeypatch.setattr(etl.kennzahlen, "passnetzwerk", lambda *a: (leer, leer))
     monkeypatch.setattr(etl.kennzahlen, "teamvergleich_saison", lambda *a: pd.DataFrame(
         {"kennzahl": ["npxg"], "spiele_besser": [1]}))
+    monkeypatch.setattr(etl, "spielberichte_erstellen", lambda *a: 0)
+    monkeypatch.setattr(etl.kennzahlen, "spieluebersicht", lambda *a: pd.DataFrame({"xg_differenz": [0.5]}))
     monkeypatch.setattr(etl.kennzahlen, "schlussphase_kennzahlen", lambda *a: {
         "spaete_tore": 0, "punkte_durch_spaete_tore": 0, "punkte_durch_spaete_gegentore": 0})
     monkeypatch.setattr(etl.kennzahlen, "ballgewinn_kennzahlen",
@@ -62,7 +65,7 @@ def test_etl_laeuft(capsys, monkeypatch):
     for name in ("karte_progressive_paesse", "karte_passnetzwerk", "karte_ballfuehrungen_zonen",
                  "ppda_verlauf", "karte_pressures_zonen", "karte_ballgewinne_zonen",
                  "xg_xa_streuung", "profil_tabelle", "vergleich_gegner",
-                 "tore_nach_phase", "spielstand_tabelle"):
+                 "tore_nach_phase", "spielstand_tabelle", "spieluebersicht_grafik"):
         monkeypatch.setattr(etl.grafiken, name, lambda *a: None)
 
     monkeypatch.setattr(etl.load, "exporttabellen", lambda d: {"spiele": leer})

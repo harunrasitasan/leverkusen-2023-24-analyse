@@ -25,6 +25,9 @@ Datenanalyse der Bundesliga-Saison 2023/24 von Bayer 04 Leverkusen (28 Siege, 6 
 6. **Spät entschieden:** 18 Tore ab der 80. Minute, davon 8 in der Nachspielzeit – ohne ein
    einziges Gegentor dort. Späte Tore brachten 10 Punkte in 6 Spielen. Lag Leverkusen zurück
    (nur 9 % der Spielzeit), presste und schoss das Team mehr und drehte 10:1 Tore.
+7. **Nicht jedes Spiel dominiert:** In 5 von 34 Spielen hatte der Gegner mehr xG – drei davon
+   gewann Leverkusen trotzdem. Umgekehrt blieben klare xG-Vorsprünge ohne Sieg, am deutlichsten
+   beim 0:0 gegen Gladbach (2,56 zu 0,18 xG).
 
 ## Fragestellungen
 
@@ -210,6 +213,49 @@ Leverkusen führte in **52 % der Spielzeit**, stand 40 % unentschieden und lag n
 **Grenze:** 291 Minuten Rückstand sind gut drei Spiele – die Werte dort beruhen auf einer
 kleinen Stichprobe. Der Spielstand beeinflusst auch den Gegner: Ein führender Gegner kann sich
 zurückziehen und Leverkusen so mehr Ballbesitz und Schüsse überlassen.
+
+## Ergebnisse VI – Einzelne Spiele
+
+### Alle 34 Spiele im Überblick
+
+![xG und Ergebnis je Spieltag](docs/spieluebersicht.png)
+
+Im Schnitt hatte Leverkusen **1,32 xG mehr als der Gegner** pro Spiel. Weniger xG als der Gegner
+gab es nur fünfmal: gegen Leipzig (ST 1), Hoffenheim (ST 10), Mainz (ST 23) und zweimal gegen
+Stuttgart (ST 14, ST 31). Leipzig, Hoffenheim und Mainz wurden trotzdem knapp besiegt, gegen Stuttgart
+reichte es zweimal zum Remis. Die anderen vier Unentschieden kamen trotz mehr xG zustande –
+besonders deutlich beim **0:0 gegen Gladbach** (2,56 zu 0,18 xG) und beim 1:1 gegen Dortmund am
+13. Spieltag (2,14 zu 0,81).
+
+### Spielberichte
+
+Für jedes Spiel erzeugt die Pipeline einen Spielbericht (`output/spielberichte/`, 34 Dateien).
+Er zeigt den **xG-Verlauf**, die **Kennzahlen beider Teams** mit denselben Definitionen wie im
+Teamvergleich, das **Passnetzwerk der Startelf** und die **Leverkusen-Spieler nach xG + xA**.
+Drei Beispiele:
+
+**Bayern München (H), 21. Spieltag, 3:0:** Leverkusen gewinnt das Spitzenspiel mit nur 38 %
+Passanteil – einem der sechs Spiele unter 50 %. Bayern presst intensiver (PPDA 9,7 zu 14,0) und
+spielt mehr progressive Pässe (40 zu 19), Leverkusen hat aber mehr xG (1,03 zu 0,62) und trifft
+dreimal.
+
+![Spielbericht Leverkusen – Bayern München](docs/spielberichte/spieltag_21.png)
+
+**Dortmund (A), 30. Spieltag, 1:1:** Leverkusen hat mehr xG (1,36 zu 0,55), liegt aber ab der
+81. Minute nach Füllkrugs Tor zurück. Der Ausgleich durch Stanišić fällt in der 7. Minute der
+Nachspielzeit – eines der späten Tore aus Ergebnisse V.
+
+![Spielbericht Dortmund – Leverkusen](docs/spielberichte/spieltag_30.png)
+
+**VfB Stuttgart (A), 14. Spieltag, 1:1:** Das Spiel mit der größten xG-Unterlegenheit der Saison
+(1,53 zu 2,40). Stuttgart hat mehr Passanteil, mehr Schüsse (22 zu 19) und presst intensiver (PPDA
+9,8 zu 16,2). Leverkusen gleicht kurz nach der Pause durch Wirtz aus.
+
+![Spielbericht Stuttgart – Leverkusen](docs/spielberichte/spieltag_14.png)
+
+**Grenze:** Ein einzelnes Spiel ist eine kleine Stichprobe. Wenige Schüsse entscheiden über das
+xG, ein Elfmeter verschiebt es um rund 0,8. Die Berichte beschreiben deshalb, *wie* ein Spiel
+verlief, und vergeben bewusst keine Gesamtnote.
 
 ## Methodik
 
@@ -436,6 +482,22 @@ stammen aus den StatsBomb-Daten (`possession`).
 - **Kontrolle:** Die Summe aller Punktwerte ist 56 = 90 Punkte − 34 Startpunkte (jedes Spiel
   beginnt beim 0:0 mit einem Punkt).
 
+### Einzelne Spiele
+
+- **xG im Spiel inkl. Elfmeter:** Weil das Ergebnis auch Elfmetertore enthält, vergleicht die
+  Spielübersicht Ergebnis und xG einschließlich Elfmeter. Für Saisonvergleiche gilt weiter npxG.
+- **xG-Differenz:** xG Leverkusen − xG Gegner im selben Spiel.
+- **xG-Verlauf:** kumuliertes xG beider Teams über die Spielzeit; Punkte = Tore (inkl. Eigentore,
+  die kein xG haben). Die Spieluhr beginnt die 2. Halbzeit wieder bei 45:00. Damit Nachspielzeit
+  und Wiederanpfiff nicht übereinanderliegen, wird die 2. Halbzeit um die Nachspielzeit der
+  ersten verschoben; die Achse zeigt trotzdem die gewohnten Minuten.
+- **Passnetzwerk im Spiel:** wie in der Saison, aber für die Startelf eines Spiels bis zum ersten
+  Leverkusener Wechsel (die Minute steht im Titel) und mit Linien ab 4 Pässen. Bei frühen
+  Wechseln (z. B. 31. Minute in Leipzig, 18. Spieltag) beruht es auf wenigen Pässen.
+- **Spielertabelle:** alle eingesetzten Leverkusen-Spieler, sortiert nach xG + xA, bei Gleichstand
+  nach progressiven Aktionen (progressive Pässe + progressive Ballführungen). Gezeigt werden die
+  ersten acht.
+
 ### Pro-90-Profile
 
 Alle Spielerwerte werden zusätzlich **pro 90 Minuten** angegeben (Saisonsumme ÷ Spielminuten
@@ -460,7 +522,7 @@ weil kleine Stichproben extreme Werte erzeugen. In der Profiltabelle zeigt die F
 
 ## Ergebnisdaten (CSV und SQLite)
 
-`etl.py` schreibt am Ende 15 flache Tabellen – jede als CSV in `output/` und als Tabelle in
+`etl.py` schreibt am Ende 16 flache Tabellen – jede als CSV in `output/` und als Tabelle in
 `output/leverkusen_2023_24.sqlite`. Die CSV-Dateien lassen sich direkt in Tableau Public
 öffnen; die SQLite-Datei erlaubt SQL-Abfragen über alle Tabellen. Bei jedem Lauf werden beide
 neu geschrieben, damit sie immer zum Code passen.
@@ -480,6 +542,7 @@ neu geschrieben, damit sie immer zum Code passen.
 | `spielstand` | ein Spielstand | Minuten, Kennzahlen pro 90 und Quoten, Tore und Gegentore |
 | `tore_spielphasen` | eine Spielphase | `tore`, `gegentore` |
 | `tore` | ein Tor oder Gegentor | `minute`, `richtung`, `stand_vorher`, `stand_nachher`, `punktwert`, `spaet` |
+| `spieluebersicht` | ein Spiel (34) | `tore`, `gegentore`, `xg`, `xg_gegner`, `npxg`, `npxg_gegner`, `xg_differenz`, `passanteil`, `ppda`, `punkte_spaete_tore` |
 | `dq_bericht` | eine DQ-Regel | `status`, `beschreibung`, `details` |
 
 **Verknüpfung:** über `match_id` (Spiel) und `player_id` (Spieler). Koordinaten in
@@ -504,7 +567,7 @@ SUM(defensivaktionen_zone)` – genauso wie die Pipeline (13,79).
 etl.py            Einstieg der Pipeline
 analyse/          Module (config, extract, transform, dq, kennzahlen, grafiken, load)
 tests/            Unit-Tests für jede Kennzahl und jede DQ-Regel
-docs/             erzeugte Grafiken für dieses README
-output/           Ergebnisse als CSV/SQLite (nicht versioniert)
+docs/             erzeugte Grafiken für dieses README (spielberichte/: drei Beispiele)
+output/           Ergebnisse als CSV/SQLite und alle 34 Spielberichte (nicht versioniert)
 data/cache/       zwischengespeicherte StatsBomb-Daten (nicht versioniert)
 ```

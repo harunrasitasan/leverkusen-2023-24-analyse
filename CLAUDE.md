@@ -59,6 +59,7 @@ data/cache/         Zwischengespeicherte StatsBomb-Daten (in .gitignore)
 10. README und Abschluss
 11. Vergleich mit den Gegnern (gleiche Kennzahlen für beide Seiten, ballbesitzbereinigt)
 12. Spielstand und Schlussphase (Kennzahlen je Spielstand, Tore je Phase, Punktwert später Tore)
+13. Einzelne Spiele (Saisonübersicht xG je Spiel, Spielbericht für jedes Spiel)
 
 ## Arbeitsregeln
 - **Nach jeder freigegebenen Etappe ein Commit** mit klarer deutscher Commit-Nachricht.

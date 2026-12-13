@@ -3,7 +3,35 @@
 Aufruf:  .venv/bin/python etl.py
 """
 
+import matplotlib.pyplot as plt
+
 from analyse import config, dq, extract, grafiken, kennzahlen, load, transform
+
+
+def spielberichte_erstellen(daten: dict, uebersicht, vergleich_spiele) -> int:
+    """Spielbericht für jedes Spiel nach output/spielberichte/, Beispiele zusätzlich nach docs/."""
+    events, spielminuten = daten["events"], daten["spielminuten"]
+    namen = spielminuten.drop_duplicates("player_id").set_index("player_id")["anzeigename"]
+    for spiel in uebersicht.itertuples():
+        mid = spiel.match_id
+        knoten, kanten = kennzahlen.passnetzwerk(events[events["match_id"] == mid],
+                                                 spielminuten[spielminuten["match_id"] == mid],
+                                                 min_starts=1)
+        wechsel = events[(events["match_id"] == mid) & (events["team"] == config.TEAM)
+                         & (events["type"] == "Substitution")]["minute"]
+        ziele = [config.OUTPUT_DIR / "spielberichte" / f"spieltag_{spiel.spieltag:02d}.png"]
+        if spiel.spieltag in config.SPIELBERICHT_BEISPIELE:
+            ziele.append(config.DOCS_DIR / "spielberichte" / f"spieltag_{spiel.spieltag:02d}.png")
+        fig = grafiken.spielbericht(uebersicht.loc[spiel.Index],
+                                    vergleich_spiele[vergleich_spiele["match_id"] == mid],
+                                    kennzahlen.xg_verlauf(events, mid), knoten, kanten, namen,
+                                    kennzahlen.spieler_im_spiel(events, spielminuten, mid), ziele[0],
+                                    bis_minute=int(wechsel.min()) + 1 if len(wechsel) else None)
+        for ziel in ziele[1:]:
+            ziel.parent.mkdir(parents=True, exist_ok=True)
+            fig.savefig(ziel, dpi=120, facecolor="white")
+        plt.close(fig)
+    return len(uebersicht)
 
 
 def main() -> None:
@@ -60,6 +88,9 @@ def main() -> None:
     tore = kennzahlen.tore_mit_punktwert(events)
     schluss = kennzahlen.schlussphase_kennzahlen(tore)
     daten.update(spielstand=stand, tore_spielphasen=phasen, tore=tore)
+    # Einzelne Spiele
+    uebersicht = kennzahlen.spieluebersicht(daten["spiele"], vergleich_spiele, tore)
+    daten["spieluebersicht"] = uebersicht
     # Schlüsselspieler
     torgefahr = kennzahlen.torgefahr_pro_spieler(events)
     profile = kennzahlen.spielerprofile(daten["saisonminuten"], torgefahr, pp_spieler,
@@ -80,6 +111,8 @@ def main() -> None:
     print(f"     Spielstand: {schluss['spaete_tore']} Tore ab der {config.SCHLUSSPHASE_AB_MINUTE}. Minute, "
           f"{schluss['punkte_durch_spaete_tore']:+d} Punkte durch späte Tore, "
           f"{schluss['punkte_durch_spaete_gegentore']:+d} durch späte Gegentore")
+    print(f"     Einzelspiele: {int((uebersicht['xg_differenz'] < 0).sum())} von {len(uebersicht)} "
+          "Spielen mit weniger xG als der Gegner")
     print(f"     Spieler: {int(profile['ausreichend_minuten'].sum())} Profile pro 90, "
           f"Team-xG {grafiken.zahl_de(torgefahr['xg'].sum(), 1)}, "
           f"xA {grafiken.zahl_de(torgefahr['xa'].sum(), 1)}")
@@ -90,7 +123,7 @@ def main() -> None:
              ("progressive_paesse.png", "passnetzwerk.png", "ballfuehrungen_zonen.png",
               "ppda_verlauf.png", "pressures_zonen.png", "ballgewinne_zonen.png",
               "xg_xa.png", "spielerprofile.png", "vergleich_gegner.png",
-              "tore_spielphasen.png", "spielstand.png")]
+              "tore_spielphasen.png", "spielstand.png", "spieluebersicht.png")]
     grafiken.karte_progressive_paesse(progressive, pp_spieler, pfade[0])
     grafiken.karte_passnetzwerk(knoten, kanten, namen, pfade[1])
     grafiken.karte_ballfuehrungen_zonen(zonen, pfade[2])
@@ -102,7 +135,11 @@ def main() -> None:
     grafiken.vergleich_gegner(vergleich, pfade[8])
     grafiken.tore_nach_phase(phasen, schluss, pfade[9])
     grafiken.spielstand_tabelle(stand, pfade[10])
-    print(f"  5. Grafiken: {len(pfade)} Dateien in docs/")
+    grafiken.spieluebersicht_grafik(uebersicht, pfade[11])
+    plt.close("all")
+    berichte = spielberichte_erstellen(daten, uebersicht, vergleich_spiele)
+    print(f"  5. Grafiken: {len(pfade)} Dateien und {len(config.SPIELBERICHT_BEISPIELE)} "
+          f"Spielberichte in docs/, {berichte} Spielberichte in output/spielberichte/")
 
     # 6. Load
     zeilen = load.speichere(load.exporttabellen(daten))

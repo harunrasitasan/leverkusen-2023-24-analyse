@@ -159,3 +159,42 @@ def test_spielstand_tabelle(tmp_path):
     texte = [t.get_text() for t in fig.axes[0].texts]
     assert {"44 : 14", "10 : 1", "9,5", "60 %"} <= set(texte)
     assert "1.700 Min. (52 %)" in texte
+
+
+def _uebersicht():
+    return pd.DataFrame({"match_id": [1, 2], "spieltag": [1, 2], "datum": ["2023-08-19", "2023-08-26"],
+                         "gegner": ["Bayern Munich", "Anderer SV"], "heim": [True, False],
+                         "tore": [3, 1], "gegentore": [0, 1], "xg": [1.03, 1.2],
+                         "xg_gegner": [0.62, 1.8], "xg_differenz": [0.41, -0.6]})
+
+
+def test_spieluebersicht_grafik(tmp_path):
+    fig = grafiken.spieluebersicht_grafik(_uebersicht(), tmp_path / "u.png")
+    assert (tmp_path / "u.png").exists() and _quelle_auf(fig)
+    texte = [t.get_text() for t in fig.axes[0].texts]
+    assert " 1.  Bayern München (H)" in texte and "+0,41" in texte and "-0,60" in texte
+    assert "1-mal mit weniger xG" in " ".join(t.get_text() for t in fig.texts)
+
+
+def test_spielbericht(tmp_path):
+    spiel = _uebersicht().iloc[0]
+    werte = pd.DataFrame({"seite": ["team", "gegner"], "team_name": [config.TEAM, "Bayern Munich"],
+                          **{s: [1.0, 2.0] for s, _, _ in grafiken.SPIELBERICHT_KENNZAHLEN}})
+    werte.loc[0, "xg"], werte.loc[1, "xg"] = 1.03, 0.62
+    verlauf = pd.DataFrame({"team": [config.TEAM, "Bayern Munich"], "player_id": [7, 8],
+                            "zeit": [17.5, 50.0], "zeit_fortlaufend": [17.5, 52.0], "period": [1, 2],
+                            "player": ["A", "B"], "xg": [0.4, 0.1], "tor": [True, False],
+                            "xg_kumuliert": [0.4, 0.1]})
+    verlauf.attrs = {"halbzeit1_ende": 47.0, "spielende": 97.0}
+    knoten = pd.DataFrame({"player_id": [7, 9], "x": [50.0, 70.0], "y": [40.0, 30.0], "paesse": [20, 10]})
+    kanten = pd.DataFrame({"spieler_a": [7], "spieler_b": [9], "paesse": [6]})
+    namen = pd.Series({7: "Josip Stanišić", 9: "Florian Wirtz"})
+    spieler = pd.DataFrame({"anzeigename": ["Josip Stanišić"], "minuten": [98], "schuesse": [1],
+                            "tore": [1], "xg": [0.4], "xa": [0.0], "progressive_aktionen": [4],
+                            "pressures": [26]})
+    fig = grafiken.spielbericht(spiel, werte, verlauf, knoten, kanten, namen, spieler, tmp_path / "b.png")
+    assert (tmp_path / "b.png").exists() and _quelle_auf(fig)
+    alle = " ".join(t.get_text() for ax in fig.axes for t in ax.texts) + \
+        " ".join(t.get_text() for t in fig.texts)
+    assert "Bayer Leverkusen 3:0 Bayern München" in alle and "19.08.2023" in alle
+    assert "Leverkusen 1,03 xG" in alle and "Stanišić 18." in alle

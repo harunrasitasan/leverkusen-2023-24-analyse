@@ -85,6 +85,48 @@ def _nachname(name: str) -> str:
     return name.split()[-1]
 
 
+def _zeichne_passnetz(pitch, ax, knoten: pd.DataFrame, kanten: pd.DataFrame, namen: pd.Series,
+                      min_paesse: int, kreis: tuple[float, float] = (250, 1250),
+                      schrift: float = 11, kandidaten: list | None = None) -> None:
+    """Zeichnet Knoten, Kanten und Namen eines Passnetzwerks in ``ax`` (Saison- und Spielbericht).
+
+    Linienstärke ∝ Pässe zwischen zwei Spielern; Kreisgröße ∝ gespielte Pässe.
+    """
+    pos = knoten.set_index("player_id")
+    gezeigt = kanten[kanten["paesse"] >= min_paesse]
+    max_paesse = max(kanten["paesse"].max(), 1) if len(kanten) else 1
+    for k in gezeigt.itertuples():
+        a, b = pos.loc[k.spieler_a], pos.loc[k.spieler_b]
+        pitch.lines(a.x, a.y, b.x, b.y, ax=ax, lw=1 + 9 * k.paesse / max_paesse,
+                    color=FARBE_TEAM, alpha=0.25 + 0.45 * k.paesse / max_paesse, zorder=1)
+
+    groesse = kreis[0] + kreis[1] * pos["paesse"] / max(pos["paesse"].max(), 1)
+    pitch.scatter(pos["x"], pos["y"], s=groesse, ax=ax, color=FARBE_TEAM, edgecolors="white",
+                  linewidth=2, zorder=3)
+
+    # Beschriftung: Für jeden Spieler wird aus vier Kandidaten (unten, oben, rechts, links)
+    # die Stelle gewählt, die am weitesten von anderen Kreisen und bereits gesetzten Namen
+    # entfernt ist. Die Kreise selbst bleiben exakt an der berechneten Position.
+    from matplotlib import patheffects
+    mit_linie = kandidaten is not None          # eigene Kandidaten: Name per Linie mit dem Punkt verbinden
+    kandidaten = kandidaten or [(0, 6.5), (0, -6.5), (9, 0), (-9, 0)]   # StatsBomb: y wächst nach unten
+    breite = 1.6 if mit_linie else 1.0
+    hindernisse = list(zip(pos["x"], pos["y"]))
+    for pid, k in pos.sort_values("paesse", ascending=False).iterrows():
+        def abstand(dx, dy):
+            lx, ly = k.x + dx, k.y + dy
+            return min((((lx - hx) / breite) ** 2 + ((ly - hy) * 2) ** 2) ** 0.5   # Höhe enger gewichtet
+                       for hx, hy in hindernisse if (hx, hy) != (k.x, k.y))
+        dx, dy = max(kandidaten, key=lambda d: abstand(*d))
+        if mit_linie:
+            pitch.lines(k.x, k.y, k.x + dx * 0.75, k.y + dy * 0.75, ax=ax, lw=0.8,
+                        color=TEXT_GRAU, zorder=2)
+        pitch.annotate(_nachname(namen.get(pid, str(pid))), (k.x + dx, k.y + dy), ax=ax,
+                       ha="center", va="center", fontsize=schrift, color=TEXT, fontweight="bold",
+                       zorder=4, path_effects=[patheffects.withStroke(linewidth=3, foreground="white")])
+        hindernisse.append((k.x + dx, k.y + dy))
+
+
 def karte_passnetzwerk(knoten: pd.DataFrame, kanten: pd.DataFrame, namen: pd.Series,
                        pfad: Path, min_paesse: int = config.PASSNETZ_MIN_PAESSE) -> plt.Figure:
     """Passnetzwerk: Durchschnittspositionen der Stammspieler und ihre häufigsten Passverbindungen.
@@ -93,40 +135,10 @@ def karte_passnetzwerk(knoten: pd.DataFrame, kanten: pd.DataFrame, namen: pd.Ser
     ``namen``: Anzeigename je player_id.
     Linienstärke ∝ Pässe zwischen zwei Spielern; Kreisgröße ∝ gespielte Pässe.
     """
-    pos = knoten.set_index("player_id")
-    gezeigt = kanten[kanten["paesse"] >= min_paesse]
-
     pitch = Pitch(pitch_type="statsbomb", line_color=LINIEN_FELD, linewidth=1, pitch_color="white")
     fig, axs = pitch.grid(figheight=9, title_height=0.10, title_space=0.02, endnote_height=0.03,
                           endnote_space=0.01, grid_height=0.80, axis=False)
-    ax = axs["pitch"]
-
-    max_paesse = kanten["paesse"].max()
-    for k in gezeigt.itertuples():
-        a, b = pos.loc[k.spieler_a], pos.loc[k.spieler_b]
-        pitch.lines(a.x, a.y, b.x, b.y, ax=ax, lw=1 + 9 * k.paesse / max_paesse,
-                    color=FARBE_TEAM, alpha=0.25 + 0.45 * k.paesse / max_paesse, zorder=1)
-
-    groesse = 250 + 1250 * pos["paesse"] / pos["paesse"].max()
-    pitch.scatter(pos["x"], pos["y"], s=groesse, ax=ax, color=FARBE_TEAM, edgecolors="white",
-                  linewidth=2, zorder=3)
-
-    # Beschriftung: Für jeden Spieler wird aus vier Kandidaten (unten, oben, rechts, links)
-    # die Stelle gewählt, die am weitesten von anderen Kreisen und bereits gesetzten Namen
-    # entfernt ist. Die Kreise selbst bleiben exakt an der berechneten Position.
-    from matplotlib import patheffects
-    kandidaten = [(0, 6.5), (0, -6.5), (9, 0), (-9, 0)]          # StatsBomb: y wächst nach unten
-    hindernisse = list(zip(pos["x"], pos["y"]))
-    for pid, k in pos.sort_values("paesse", ascending=False).iterrows():
-        def abstand(dx, dy):
-            lx, ly = k.x + dx, k.y + dy
-            return min(((lx - hx) ** 2 + ((ly - hy) * 2) ** 2) ** 0.5     # Höhe enger gewichtet
-                       for hx, hy in hindernisse if (hx, hy) != (k.x, k.y))
-        dx, dy = max(kandidaten, key=lambda d: abstand(*d))
-        pitch.annotate(_nachname(namen.get(pid, str(pid))), (k.x + dx, k.y + dy), ax=ax,
-                       ha="center", va="center", fontsize=11, color=TEXT, fontweight="bold",
-                       zorder=4, path_effects=[patheffects.withStroke(linewidth=3, foreground="white")])
-        hindernisse.append((k.x + dx, k.y + dy))
+    _zeichne_passnetz(pitch, axs["pitch"], knoten, kanten, namen, min_paesse)
 
     titel = axs["title"]
     titel.text(0, 0.72, "Passnetzwerk Bayer Leverkusen 2023/24", fontsize=18, color=TEXT,
@@ -588,4 +600,218 @@ def spielstand_tabelle(stand: pd.DataFrame, pfad: Path) -> plt.Figure:
     _fusszeile(fig, "Spielstand aus den Toren vor jeder Aktion")
     pfad.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(pfad, dpi=150, facecolor="white")
+    return fig
+
+
+def _gegner_kurz(name: str) -> str:
+    """Kürzere, deutsche Vereinsnamen für die Beschriftung."""
+    return {"Bayern Munich": "Bayern München", "Borussia Mönchengladbach": "Mönchengladbach",
+            "Borussia Dortmund": "Dortmund", "FC Köln": "1. FC Köln"}.get(name, name)
+
+
+def spieluebersicht_grafik(uebersicht: pd.DataFrame, pfad: Path) -> plt.Figure:
+    """Alle 34 Spiele: xG Leverkusen (rot) gegen xG des Gegners (grau), daneben das Ergebnis.
+
+    Gemeinsame xG-Achse für alle Zeilen. Grau hinterlegt: Spiele, in denen der Gegner mehr
+    xG hatte. xG inkl. Elfmeter, weil auch das Ergebnis Elfmetertore enthält.
+    """
+    n = len(uebersicht)
+    hoehe = 0.36 * n + 2.6
+    fig, ax = plt.subplots(figsize=(11, hoehe))
+    fig.subplots_adjust(left=0.30, right=0.86, top=1 - 1.75 / hoehe, bottom=0.85 / hoehe)
+    x_max = max(uebersicht["xg"].max(), uebersicht["xg_gegner"].max()) * 1.08
+
+    for i, r in enumerate(uebersicht.itertuples()):
+        if r.xg_differenz < 0:
+            ax.axhspan(i - 0.5, i + 0.5, color="#f1f1f1", zorder=0)
+        ax.plot([r.xg, r.xg_gegner], [i, i], color=LINIEN_FELD, lw=2, zorder=1)
+        ax.scatter([r.xg_gegner], [i], s=55, color=FARBE_GEGNER, edgecolors="white", linewidths=1.5, zorder=2)
+        ax.scatter([r.xg], [i], s=55, color=FARBE_TEAM, edgecolors="white", linewidths=1.5, zorder=3)
+        ort = "H" if r.heim else "A"
+        ax.text(-0.02, i, f"{r.spieltag:>2}.  {_gegner_kurz(r.gegner)} ({ort})", ha="right",
+                va="center", fontsize=10, color=TEXT, transform=ax.get_yaxis_transform())
+        ax.text(1.03, i, f"{r.tore}:{r.gegentore}", ha="left", va="center", fontsize=10.5,
+                color=TEXT, fontweight="bold", transform=ax.get_yaxis_transform())
+        ax.text(1.12, i, zahl_de(r.xg_differenz, 2) if r.xg_differenz < 0 else "+" + zahl_de(r.xg_differenz, 2),
+                ha="left", va="center", fontsize=9.5, color=TEXT_GRAU, transform=ax.get_yaxis_transform())
+    ax.text(1.03, -1.1, "Tore", ha="left", va="bottom", fontsize=9.5, color=TEXT_GRAU,
+            transform=ax.get_yaxis_transform())
+    ax.text(1.12, -1.1, "xG-Diff.", ha="left", va="bottom", fontsize=9.5, color=TEXT_GRAU,
+            transform=ax.get_yaxis_transform())
+
+    ax.set_ylim(n - 0.5, -0.5)
+    ax.set_xlim(0, x_max)
+    ax.xaxis.set_major_formatter(lambda v, _: zahl_de(v, 1))
+    ax.tick_params(axis="x", colors=TEXT_GRAU, labelsize=9, length=0)
+    ax.tick_params(axis="y", left=False, labelleft=False)
+    ax.grid(axis="x", color="#e6e6e6", lw=0.8)
+    ax.set_axisbelow(True)
+    for seite in ("top", "right", "left"):
+        ax.spines[seite].set_visible(False)
+    ax.spines["bottom"].set_color(LINIEN_FELD)
+    ax.set_xlabel("xG im Spiel (inkl. Elfmeter)", color=TEXT_GRAU, fontsize=10)
+
+    oben = 1 - 0.4 / hoehe
+    weniger = int((uebersicht["xg_differenz"] < 0).sum())
+    fig.text(0.02, oben, f"34 Spiele, 34-mal ungeschlagen – {weniger}-mal mit weniger xG als der Gegner",
+             fontsize=16, color=TEXT, fontweight="bold", ha="left", va="top")
+    fig.text(0.02, oben - 0.45 / hoehe,
+             "Chancen (xG) beider Teams und Ergebnis je Spieltag · grau hinterlegt: Gegner mit mehr xG",
+             fontsize=10.5, color=TEXT_GRAU, ha="left", va="top")
+    y = oben - 0.85 / hoehe
+    for x, farbe, name in ((0.02, FARBE_TEAM, "Leverkusen"), (0.14, FARBE_GEGNER, "Gegner")):
+        fig.add_artist(matplotlib.lines.Line2D([x + 0.006], [y], marker="o", markersize=8,
+                                               color=farbe, transform=fig.transFigure))
+        fig.text(x + 0.018, y, name, fontsize=10, color=TEXT, ha="left", va="center")
+    _fusszeile(fig, "xG-Modell: StatsBomb · H = Heimspiel, A = Auswärtsspiel")
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(pfad, dpi=150, facecolor="white")
+    return fig
+
+
+# Kennzahlen im Spielbericht: (Spalte in vergleich_spiele, Bezeichnung, Format)
+SPIELBERICHT_KENNZAHLEN = [
+    ("passanteil", "Passanteil", "prozent"), ("passquote", "Passquote", "prozent"),
+    ("schuesse", "Schüsse", 0), ("xg", "xG", 2), ("progressive_paesse", "Progressive Pässe", 0),
+    ("progressive_ballfuehrungen", "Progr. Ballführungen", 0),
+    ("ppda", "PPDA", 1), ("pressures_je_100", "Pressures je 100 Gegnerpässe", 1),
+    ("ballgewinne", "Ballgewinne", 0), ("high_turnovers", "High Turnovers", 0),
+]
+
+
+def _wert_text(wert, format_) -> str:
+    if pd.isna(wert):
+        return "–"
+    return f"{zahl_de(wert * 100)} %" if format_ == "prozent" else zahl_de(wert, format_)
+
+
+def spielbericht(spiel: pd.Series, werte: pd.DataFrame, verlauf: pd.DataFrame,
+                 knoten: pd.DataFrame, kanten: pd.DataFrame, namen: pd.Series,
+                 spieler: pd.DataFrame, pfad: Path, bis_minute: int | None = None,
+                 min_paesse: int = config.SPIELBERICHT_MIN_PAESSE) -> plt.Figure:
+    """Eine Seite je Spiel: xG-Verlauf, Kennzahlen beider Teams, Passnetzwerk der Startelf,
+    wichtigste Leverkusen-Spieler.
+
+    ``spiel``: Zeile aus kennzahlen.spieluebersicht; ``werte``: die zwei Zeilen dieses Spiels aus
+    kennzahlen.teamvergleich_je_spiel; ``verlauf``: kennzahlen.xg_verlauf; ``knoten``/``kanten``:
+    kennzahlen.passnetzwerk für dieses Spiel (Startelf bis zum ersten Wechsel);
+    ``spieler``: kennzahlen.spieler_im_spiel; ``namen``: Anzeigename je player_id;
+    ``bis_minute``: Minute des ersten Wechsels (Ende des Passnetzwerk-Zeitraums).
+    """
+    team = werte.set_index("seite").loc["team"]
+    gegner = werte.set_index("seite").loc["gegner"]
+    gegner_name = _gegner_kurz(spiel["gegner"])
+
+    fig = plt.figure(figsize=(16, 11.5))
+    raster = fig.add_gridspec(2, 2, width_ratios=[1.45, 1], height_ratios=[1, 1.25],
+                              left=0.05, right=0.97, top=0.84, bottom=0.06, hspace=0.32, wspace=0.12)
+
+    # Kopf
+    heim, gast = (config.TEAM, gegner_name) if spiel["heim"] else (gegner_name, config.TEAM)
+    tore_h, tore_g = (spiel["tore"], spiel["gegentore"]) if spiel["heim"] else (spiel["gegentore"], spiel["tore"])
+    fig.text(0.05, 0.955, f"{heim} {tore_h}:{tore_g} {gast}", fontsize=22, color=TEXT,
+             fontweight="bold", ha="left", va="top")
+    datum = pd.to_datetime(spiel["datum"]).strftime("%d.%m.%Y")
+    fig.text(0.05, 0.905, f"Spielbericht · {spiel['spieltag']}. Spieltag · {datum} · "
+                          f"xG Leverkusen {zahl_de(spiel['xg'], 2)} – {zahl_de(spiel['xg_gegner'], 2)} "
+                          f"{gegner_name}", fontsize=12, color=TEXT_GRAU, ha="left", va="top")
+
+    # 1) xG-Verlauf
+    ax = fig.add_subplot(raster[0, 0])
+    ende = verlauf.attrs.get("spielende", 95.0)
+    hz = verlauf.attrs.get("halbzeit1_ende", 45.0)
+    for name, farbe, xg_gesamt, legende_x in (
+            (gegner["team_name"], FARBE_GEGNER, gegner["xg"], 0.30),
+            (config.TEAM, FARBE_TEAM, team["xg"], 0.02)):
+        teil = verlauf[verlauf["team"] == name]
+        x = [0, *teil["zeit_fortlaufend"], ende]
+        y = [0, *teil["xg_kumuliert"], teil["xg_kumuliert"].iloc[-1] if len(teil) else 0]
+        ax.step(x, y, where="post", color=farbe, lw=2.2, zorder=2)
+        ax.plot([legende_x, legende_x + 0.03], [0.93, 0.93], color=farbe, lw=2.5,
+                transform=ax.transAxes)
+        ax.text(legende_x + 0.04, 0.93, f"{'Leverkusen' if name == config.TEAM else gegner_name} "
+                                        f"{zahl_de(xg_gesamt, 2)} xG", fontsize=10.5, color=TEXT,
+                va="center", ha="left", transform=ax.transAxes)
+        for t in teil[teil["tor"]].itertuples():
+            ax.scatter([t.zeit_fortlaufend], [t.xg_kumuliert], s=70, color=farbe,
+                       edgecolors="white", linewidths=1.5, zorder=3)
+            schuetze = _nachname(namen.get(t.player_id, t.player) if pd.notna(t.player_id) else "Eigentor")
+            minute = f"{int(t.zeit) + 1}." if t.zeit < (45 if t.period == 1 else 90) else \
+                     f"{45 if t.period == 1 else 90}.+{int(t.zeit) + 1 - (45 if t.period == 1 else 90)}"
+            ax.annotate(f"{schuetze} {minute}", (t.zeit_fortlaufend, t.xg_kumuliert),
+                        xytext=(0, 9), textcoords="offset points", ha="center", fontsize=9,
+                        color=TEXT)
+    ax.axvline(hz, color=LINIEN_FELD, lw=1, ls=(0, (3, 3)), zorder=1)
+    verschiebung = max(hz - 45, 0)
+    ticks = [0, 15, 30, 45 + verschiebung, 60 + verschiebung, 75 + verschiebung, 90 + verschiebung]
+    ax.set_xticks(ticks, ["0", "15", "30", "45", "60", "75", "90"])
+    ax.set_xlim(0, ende + 1.5)
+    ax.set_ylim(0, max(verlauf["xg_kumuliert"].max() if len(verlauf) else 0.5, 0.5) * 1.35)
+    ax.yaxis.set_major_formatter(lambda v, _: zahl_de(v, 1))
+    ax.tick_params(colors=TEXT_GRAU, labelsize=9, length=0)
+    ax.grid(axis="y", color="#e6e6e6", lw=0.8)
+    for seite in ("top", "right"):
+        ax.spines[seite].set_visible(False)
+    for seite in ("left", "bottom"):
+        ax.spines[seite].set_color(LINIEN_FELD)
+    ax.set_title("xG-Verlauf (kumuliert, Punkte = Tore)", loc="left", fontsize=13, color=TEXT,
+                 fontweight="bold", pad=10)
+
+    # 2) Kennzahlen beider Teams
+    ax = fig.add_subplot(raster[0, 1])
+    ax.axis("off")
+    ax.set_xlim(0, 1)
+    ax.set_ylim(len(SPIELBERICHT_KENNZAHLEN) + 0.4, -1.2)
+    ax.text(0.62, -0.9, "Leverkusen", ha="center", fontsize=10.5, color=TEXT, fontweight="bold")
+    ax.text(0.88, -0.9, gegner_name, ha="center", fontsize=10.5, color=TEXT, fontweight="bold")
+    for i, (spalte, titel, format_) in enumerate(SPIELBERICHT_KENNZAHLEN):
+        if i % 2 == 0:
+            ax.axhspan(i - 0.5, i + 0.5, xmin=0, xmax=1, color="#f6f6f6", zorder=0)
+        ax.text(0.0, i, titel, ha="left", va="center", fontsize=10.5, color=TEXT)
+        ax.text(0.62, i, _wert_text(team[spalte], format_), ha="center", va="center",
+                fontsize=11, color=TEXT, fontweight="bold")
+        ax.text(0.88, i, _wert_text(gegner[spalte], format_), ha="center", va="center",
+                fontsize=11, color=TEXT_GRAU)
+    ax.set_title("Kennzahlen im Vergleich", loc="left", fontsize=13, color=TEXT,
+                 fontweight="bold", pad=10)
+
+    # 3) Passnetzwerk der Startelf
+    ax = fig.add_subplot(raster[1, 0])
+    pitch = Pitch(pitch_type="statsbomb", line_color=LINIEN_FELD, linewidth=1, pitch_color="white")
+    pitch.draw(ax=ax)
+    if len(knoten):
+        _zeichne_passnetz(pitch, ax, knoten, kanten, namen, min_paesse, kreis=(120, 700), schrift=9.5,
+                          kandidaten=[(0, 6), (0, -6), (10, 0), (-10, 0), (9, 6), (-9, 6),
+                                      (9, -6), (-9, -6), (0, 9), (0, -9)])
+    zeitraum = f"bis zum ersten Wechsel ({bis_minute}. Min.)" if bis_minute else "bis zum ersten Wechsel"
+    ax.set_title(f"Passnetzwerk der Startelf {zeitraum} · Linien ab {min_paesse} Pässen · "
+                 "Spielrichtung →", loc="left", fontsize=11.5, color=TEXT, pad=8)
+
+    # 4) Wichtigste Spieler
+    ax = fig.add_subplot(raster[1, 1])
+    ax.axis("off")
+    top = spieler.head(8)
+    spalten = [("Min.", "minuten", 0), ("Schüsse", "schuesse", 0), ("Tore", "tore", 0),
+               ("xG", "xg", 2), ("xA", "xa", 2), ("Progr.", "progressive_aktionen", 0),
+               ("Press.", "pressures", 0)]
+    xs = [0.40 + 0.09 * j for j in range(len(spalten))]
+    ax.set_xlim(0, 1.02)
+    ax.set_ylim(len(top) + 0.4, -1.2)
+    for x, (titel, _, _) in zip(xs, spalten):
+        ax.text(x, -0.9, titel, ha="center", fontsize=9.5, color=TEXT_GRAU)
+    for i, r in enumerate(top.itertuples()):
+        if i % 2 == 0:
+            ax.axhspan(i - 0.5, i + 0.5, color="#f6f6f6", zorder=0)
+        ax.text(0.0, i, r.anzeigename, ha="left", va="center", fontsize=10.5, color=TEXT)
+        for x, (_, spalte, stellen) in zip(xs, spalten):
+            ax.text(x, i, zahl_de(getattr(r, spalte), stellen), ha="center", va="center",
+                    fontsize=10.5, color=TEXT)
+    ax.set_title("Leverkusen-Spieler nach xG + xA", loc="left", fontsize=13, color=TEXT,
+                 fontweight="bold", pad=10)
+    ax.text(0.0, len(top) + 0.25, "Progr. = progressive Pässe + Ballführungen · Press. = Pressures",
+            fontsize=9, color=TEXT_GRAU, va="top")
+
+    _fusszeile(fig, "xG-Modell: StatsBomb · Definitionen siehe README")
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(pfad, dpi=120, facecolor="white")
     return fig

@@ -80,3 +80,9 @@ PASSNETZ_MIN_PAESSE = 100
 SPIELSTAENDE = ("Führung", "Unentschieden", "Rückstand")
 # Beginn der Schlussphase (Minute der Spieluhr in der 2. Halbzeit) für „Punkte durch späte Tore“.
 SCHLUSSPHASE_AB_MINUTE = 80
+
+# --- Einzelne Spiele ---
+# Spieltage, deren Spielbericht ins README (docs/) kommt; alle 34 Berichte landen in output/.
+SPIELBERICHT_BEISPIELE = (14, 21, 30)
+# Mindestanzahl Pässe für eine Linie im Passnetzwerk eines einzelnen Spiels
+SPIELBERICHT_MIN_PAESSE = 4
