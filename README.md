@@ -106,7 +106,31 @@ gab es 59-mal (1,7 pro Spiel) – doch **41 % davon führten zu einem Schuss**.
 **Lesart:** Leverkusen presst viel und früh an, gewinnt den Ball aber überwiegend im
 Mittelfeld zurück. Wenn der Ballgewinn hoch gelingt, ist er sehr gefährlich.
 
-*Schlüsselspieler (xG/xA) folgen.*
+## Ergebnisse III – Schlüsselspieler
+
+### Torgefahr: npxG und xA
+
+![npxG gegen xA pro 90](docs/xg_xa.png)
+
+Leverkusen erzielte **86 Tore** (plus 3 Eigentore der Gegner) aus **72,7 xG**. Ohne Elfmeter:
+**78 Tore aus 66,4 npxG** – rund 12 Tore mehr, als die Chancenqualität erwarten ließ.
+
+- **Boniface** ist der klare Abschluss-Spieler: **0,70 npxG pro 90**, mehr als jeder andere.
+- **Wirtz, Hofmann und Grimaldo** sind die Vorbereiter: je rund **0,28–0,30 xA pro 90** und die
+  meisten Schlüsselpässe (Grimaldo und Hofmann je 76, Wirtz 71). Wirtz verbindet als Einziger
+  hohe Werte bei beidem (npxG + xA 0,55 pro 90).
+- **Grimaldo übertrifft sein npxG am deutlichsten:** 10 Tore ohne Elfmeter aus 5,2 npxG
+  (8 aus dem Spiel aus 4,3 xG, 2 per direktem Freistoß aus 0,9 xG) – dazu 13 Assists aus 9,2 xA.
+
+### Spielerprofile
+
+![Spielerprofile pro 90](docs/spielerprofile.png)
+
+Die Profile zeigen die Arbeitsteilung: **Wirtz** ist in fast allen Offensivspalten unter den
+Besten – Torgefahr, Vorlagen, progressive Pässe und Ballführungen *und* viele Pressures.
+**Frimpong** trägt den Ball (6,8 progressive Ballführungen pro 90), **Tapsoba, Xhaka und
+Palacios** eröffnen mit progressiven Pässen, die **Innenverteidiger und Sechser** gewinnen die
+meisten Bälle zurück. Die Offensivspieler (Adli, Wirtz, Hofmann) pressen am häufigsten.
 
 ## Methodik
 
@@ -264,6 +288,37 @@ StatsBomb-Glossar „PPDA“.
 
 **Quelle:** StatsBomb, Definition „High Turnovers“ (Ballbesitze, die innerhalb von 40 m vor
 dem gegnerischen Tor beginnen).
+
+### xG und npxG
+
+- **xG (Expected Goals):** Wahrscheinlichkeit, dass ein Schuss ein Tor wird, aus dem
+  StatsBomb-Modell (`shot_statsbomb_xg`). Das Modell berücksichtigt u. a. Ort, Winkel,
+  Körperteil, Art der Vorlage sowie die Positionen von Torwart und Verteidigern
+  (StatsBomb-„Freeze Frame“). xG eines Spielers = Summe über seine Schüsse.
+- **npxG:** xG ohne Elfmeter. Ein Elfmeter hat immer ein hohes, festes xG; wer schießt,
+  entscheidet die Mannschaft – das sagt wenig darüber, wer Chancen herausspielt.
+- **Lesart:** Tore − xG zeigt Abschlussstärke *oder* Glück; über eine Saison ist das schwer zu
+  trennen. xG ist stabiler als Tore und deshalb der bessere Maßstab für Torgefahr.
+
+**Quelle:** StatsBomb, *What are Expected Goals (xG)?* sowie Event-Spezifikation der Open Data.
+
+### xA (Expected Assists)
+
+- **Definition:** Summe des xG der Schüsse, die **direkt** aus einem Pass des Spielers entstehen
+  (StatsBomb `pass_assisted_shot_id` → xG dieses Schusses).
+- **Warum?** Assists hängen davon ab, ob der Mitspieler trifft. xA bewertet die Qualität der
+  vorbereiteten Chance – ein perfekter Pass, den der Stürmer vergibt, zählt trotzdem.
+- **Abgrenzung:** Hier zählen auch Standards (Ecken, Freistöße), denn sie bereiten ebenfalls
+  Chancen vor – anders als bei den progressiven Pässen, wo es um Raumgewinn im Spiel geht.
+- **Schlüsselpass:** Pass, auf den direkt ein Schuss folgt.
+
+### Pro-90-Profile
+
+Alle Spielerwerte werden zusätzlich **pro 90 Minuten** angegeben (Saisonsumme ÷ Spielminuten
+× 90), damit Stammspieler und Rotationsspieler vergleichbar sind – aber nur ab **900 Minuten**,
+weil kleine Stichproben extreme Werte erzeugen. In der Profiltabelle zeigt die Farbe den
+**Rang im Kader** je Kennzahl, damit Spalten mit unterschiedlichen Größenordnungen
+(0,05 npxG vs. 20 Pressures) vergleichbar sind. Torhüter sind dort ausgenommen.
 
 ## Ausführen
 

@@ -52,6 +52,11 @@ def main() -> None:
     gewinn_kz = kennzahlen.ballgewinn_kennzahlen(gewinne, len(daten["spiele"]))
     daten.update(ppda_team=ppda_team, ppda_gegner=ppda_gegner, pressures_zonen=pressures,
                  ballgewinne=gewinne, ballgewinne_zonen=kennzahlen.ballgewinne_nach_zonen(gewinne))
+    # Schlüsselspieler
+    torgefahr = kennzahlen.torgefahr_pro_spieler(events)
+    profile = kennzahlen.spielerprofile(daten["saisonminuten"], torgefahr, pp_spieler,
+                                        daten["progressive_ballfuehrungen_spieler"], events, gewinne)
+    daten["spielerprofile"] = profile
     print(f"  4. Kennzahlen: {grafiken.zahl_de(len(progressive))} progressive Pässe "
           f"({grafiken.zahl_de(len(progressive) / len(daten['spiele']), 1)} pro Spiel), "
           f"{grafiken.zahl_de(zonen['progressive_ballfuehrungen'].sum())} progressive Ballführungen, "
@@ -61,18 +66,24 @@ def main() -> None:
           f"{grafiken.zahl_de(pressures['pressures'].sum())} Pressures, "
           f"{grafiken.zahl_de(gewinn_kz['ballgewinne'])} Ballgewinne, "
           f"{gewinn_kz['high_turnovers']} High Turnovers")
+    print(f"     Spieler: {int(profile['ausreichend_minuten'].sum())} Profile pro 90, "
+          f"Team-xG {grafiken.zahl_de(torgefahr['xg'].sum(), 1)}, "
+          f"xA {grafiken.zahl_de(torgefahr['xa'].sum(), 1)}")
 
     # 5. Grafiken
     namen = daten["saisonminuten"].set_index("player_id")["anzeigename"]
     pfade = [config.DOCS_DIR / n for n in
              ("progressive_paesse.png", "passnetzwerk.png", "ballfuehrungen_zonen.png",
-              "ppda_verlauf.png", "pressures_zonen.png", "ballgewinne_zonen.png")]
+              "ppda_verlauf.png", "pressures_zonen.png", "ballgewinne_zonen.png",
+              "xg_xa.png", "spielerprofile.png")]
     grafiken.karte_progressive_paesse(progressive, pp_spieler, pfade[0])
     grafiken.karte_passnetzwerk(knoten, kanten, namen, pfade[1])
     grafiken.karte_ballfuehrungen_zonen(zonen, pfade[2])
     grafiken.ppda_verlauf(ppda_team, ppda_gegner, daten["spiele"], pfade[3])
     grafiken.karte_pressures_zonen(pressures, pfade[4])
     grafiken.karte_ballgewinne_zonen(daten["ballgewinne_zonen"], gewinn_kz, pfade[5])
+    grafiken.xg_xa_streuung(profile, pfade[6])
+    grafiken.profil_tabelle(profile, pfade[7])
     print(f"  5. Grafiken: {len(pfade)} Dateien in docs/")
 
     for nr, schritt in enumerate(OFFENE_SCHRITTE, start=6):

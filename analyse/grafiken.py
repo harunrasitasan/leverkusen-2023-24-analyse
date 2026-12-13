@@ -289,3 +289,125 @@ def ppda_verlauf(ppda_team: pd.DataFrame, ppda_gegner: pd.DataFrame, spiele: pd.
     pfad.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(pfad, dpi=150, facecolor="white")
     return fig
+
+
+def xg_xa_streuung(profile: pd.DataFrame, pfad: Path, min_beschriftung: float = 0.15) -> plt.Figure:
+    """Streudiagramm npxG pro 90 (Torgefahr selbst) gegen xA pro 90 (Chancen für andere).
+
+    Nur Spieler mit ausreichend Minuten. Beschriftet werden Spieler mit npxG + xA pro 90
+    ab ``min_beschriftung``; die übrigen erscheinen als graue Punkte.
+    """
+    df = profile[profile["ausreichend_minuten"]].copy()
+    stark = df["npxg_plus_xa_p90"] >= min_beschriftung
+
+    fig, ax = plt.subplots(figsize=(11, 8))
+    fig.subplots_adjust(top=0.84, bottom=0.11, left=0.09, right=0.96)
+    ax.scatter(df.loc[~stark, "npxg_p90"], df.loc[~stark, "xa_p90"], s=60, color="#b5b5b5",
+               edgecolors="white", linewidths=1.5, zorder=2)
+    ax.scatter(df.loc[stark, "npxg_p90"], df.loc[stark, "xa_p90"], s=90, color=FARBE_TEAM,
+               edgecolors="white", linewidths=2, zorder=3)
+
+    x_max = df["npxg_p90"].max() * 1.15
+    y_max = df["xa_p90"].max() * 1.25
+    ax.set_xlim(-0.02, x_max)
+    ax.set_ylim(-0.02, y_max)
+
+    # Beschriftung: aus vier Kandidaten die Stelle mit dem meisten Abstand zu Punkten und Namen
+    punkte = [(x / x_max, y / y_max) for x, y in zip(df["npxg_p90"], df["xa_p90"])]
+    kandidaten = [(10, 0, "left", "center"), (-10, 0, "right", "center"),
+                  (0, 10, "center", "bottom"), (0, -12, "center", "top")]
+    belegt = []
+    for r in df[stark].sort_values("npxg_plus_xa_p90", ascending=False).itertuples():
+        px, py = r.npxg_p90 / x_max, r.xa_p90 / y_max
+
+        def abstand(k):
+            lx, ly = px + k[0] / 700 * (3 if k[2] != "center" else 1), py + k[1] / 500
+            andere = [p for p in punkte if p != (px, py)] + belegt
+            return min(((lx - ax_) ** 2 + (ly - ay) ** 2) ** 0.5 for ax_, ay in andere)
+
+        dx, dy, ha, va = max(kandidaten, key=abstand)
+        ax.annotate(f"{_nachname(r.anzeigename)} {zahl_de(r.npxg_plus_xa_p90, 2)}",
+                    (r.npxg_p90, r.xa_p90), xytext=(dx, dy), textcoords="offset points",
+                    ha=ha, va=va, fontsize=10, color=TEXT)
+        belegt.append((px + dx / 700 * 3, py + dy / 500))
+
+    ax.set_xlabel("npxG pro 90 – eigene Torgefahr (ohne Elfmeter)", color=TEXT_GRAU)
+    ax.set_ylabel("xA pro 90 – vorbereitete Chancen", color=TEXT_GRAU)
+    ax.tick_params(colors=TEXT_GRAU, labelsize=9, length=0)
+    ax.xaxis.set_major_formatter(lambda v, _: zahl_de(v, 1))
+    ax.yaxis.set_major_formatter(lambda v, _: zahl_de(v, 2))
+    ax.grid(color="#e6e6e6", lw=0.8)
+    for seite in ("top", "right"):
+        ax.spines[seite].set_visible(False)
+    for seite in ("left", "bottom"):
+        ax.spines[seite].set_color(LINIEN_FELD)
+
+    fig.text(0.09, 0.935, "Wer schafft Torgefahr? Schüsse und Vorlagen pro 90 Minuten",
+             fontsize=17, color=TEXT, fontweight="bold", ha="left")
+    fig.text(0.09, 0.885, f"Spieler mit mind. {config.MIN_MINUTEN} Minuten · Zahl am Namen = "
+                          "npxG + xA pro 90 · grau: unter "
+                          f"{zahl_de(min_beschriftung, 2)} npxG + xA pro 90",
+             fontsize=11, color=TEXT_GRAU, ha="left")
+    _fusszeile(fig, "xG-Modell: StatsBomb")
+
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(pfad, dpi=150, facecolor="white")
+    return fig
+
+
+PROFIL_SPALTEN = [
+    ("npxg_p90", "npxG", 2), ("xa_p90", "xA", 2), ("schluesselpaesse_p90", "Schlüssel-\npässe", 1),
+    ("progressive_paesse_p90", "Progr.\nPässe", 1),
+    ("progressive_ballfuehrungen_p90", "Progr.\nBallführ.", 1),
+    ("pressures_p90", "Pressures", 1), ("ballgewinne_p90", "Ball-\ngewinne", 1),
+]
+
+
+def profil_tabelle(profile: pd.DataFrame, pfad: Path) -> plt.Figure:
+    """Farbige Tabelle der Feldspieler (≥ Mindestminuten): Werte pro 90 je Kennzahl.
+
+    Farbe = Rang innerhalb des Kaders je Spalte (dunkel = höchster Wert). So sieht man auf
+    einen Blick, wer in welchem Bereich heraussticht – über Kennzahlen mit ganz
+    unterschiedlichen Größenordnungen hinweg. Torhüter sind ausgenommen (ihre Ballgewinne
+    sind vor allem gefangene Flanken).
+    """
+    from matplotlib import colormaps
+
+    df = profile[profile["ausreichend_minuten"] & (profile["hauptposition"] != "Goalkeeper")]
+    df = df.sort_values("npxg_plus_xa_p90", ascending=False).reset_index(drop=True)
+    spalten = [s for s, _, _ in PROFIL_SPALTEN]
+    rang = df[spalten].rank(pct=True)                    # 0..1 je Spalte
+    farbskala = colormaps["Reds"]
+
+    zeilen, n_spalten = len(df), len(spalten)
+    fig, ax = plt.subplots(figsize=(12.5, 0.48 * zeilen + 2.6))
+    fig.subplots_adjust(top=1 - 1.9 / (0.48 * zeilen + 2.6), bottom=0.6 / (0.48 * zeilen + 2.6),
+                        left=0.2, right=0.98)
+    for i, r in df.iterrows():
+        for j, (spalte, _, stellen) in enumerate(PROFIL_SPALTEN):
+            wert = rang.loc[i, spalte]
+            ax.add_patch(plt.Rectangle((j, i), 1, 1, facecolor=farbskala(0.05 + 0.75 * wert),
+                                       edgecolor="white", linewidth=2))
+            ax.text(j + 0.5, i + 0.5, zahl_de(r[spalte], stellen), ha="center", va="center",
+                    fontsize=10.5, color="white" if wert > 0.7 else TEXT)
+        ax.text(-0.15, i + 0.5, r["anzeigename"], ha="right", va="center", fontsize=10.5,
+                color=TEXT, fontweight="bold")
+        ax.text(-0.15, i + 0.82, f"{zahl_de(r['minuten'])} Min.", ha="right", va="center",
+                fontsize=8, color=TEXT_GRAU)
+    for j, (_, titel, _) in enumerate(PROFIL_SPALTEN):
+        ax.text(j + 0.5, -0.2, titel, ha="center", va="bottom", fontsize=10, color=TEXT_GRAU)
+
+    ax.set_xlim(0, n_spalten)
+    ax.set_ylim(zeilen, 0)
+    ax.axis("off")
+    fig.text(0.02, 1 - 0.45 / (0.48 * zeilen + 2.6), "Spielerprofile pro 90 Minuten",
+             fontsize=17, color=TEXT, fontweight="bold", ha="left", va="top")
+    fig.text(0.02, 1 - 0.95 / (0.48 * zeilen + 2.6),
+             f"Feldspieler mit mind. {config.MIN_MINUTEN} Minuten · sortiert nach npxG + xA pro 90 · "
+             "Farbe = Rang im Kader je Spalte (dunkel = Bestwert)",
+             fontsize=11, color=TEXT_GRAU, ha="left", va="top")
+    _fusszeile(fig, "Definitionen siehe README")
+
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(pfad, dpi=150, facecolor="white")
+    return fig

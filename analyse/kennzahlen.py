@@ -436,3 +436,81 @@ def ppda_gegner_je_spiel(events: pd.DataFrame, team: str = config.TEAM) -> pd.Da
         if len(gegner) == 1:
             teile.append(ppda_je_spiel(spiel, gegner[0]).assign(gegner=gegner[0]))
     return pd.concat(teile, ignore_index=True)
+
+
+# --- Schlüsselspieler: xG, xA und Profil pro 90 ---------------------------------------
+
+def torgefahr_pro_spieler(events: pd.DataFrame, team: str = config.TEAM) -> pd.DataFrame:
+    """Schüsse, Tore, xG, npxG, xA, Schlüsselpässe und Assists je Spieler (Saisonsummen).
+
+    Definitionen:
+    - **xG (Expected Goals):** Wahrscheinlichkeit, dass ein Schuss zum Tor führt, aus dem
+      StatsBomb-Modell (``shot_statsbomb_xg``; berücksichtigt u. a. Ort, Winkel, Körperteil,
+      Position von Torwart und Verteidigern). Summe über alle Schüsse des Spielers.
+    - **npxG:** xG ohne Elfmeter. Elfmeter haben ein festes hohes xG (≈ 0,78) und sagen
+      wenig über das Herausspielen von Chancen; wer schießt, entscheidet der Trainer.
+    - **xA (Expected Assists):** Summe des xG der Schüsse, die **direkt** aus einem Pass des
+      Spielers entstehen (StatsBomb ``pass_assisted_shot_id``). Misst die Qualität der
+      vorbereiteten Chancen – unabhängig davon, ob der Mitspieler trifft.
+      Standards (Ecken, Freistöße) zählen hier mit: Auch sie bereiten Chancen vor.
+    - **Schlüsselpass:** Pass, nach dem direkt ein Schuss folgt.
+    - **Tore / Assists:** tatsächliche Tore (ohne Eigentore) und torvorbereitende Pässe.
+    """
+    ev = events[events["team"] == team]
+    schuesse = ev[ev["type"] == "Shot"].assign(
+        tor=lambda d: d["shot_outcome"] == "Goal",
+        elfmeter=lambda d: d["shot_type"] == "Penalty")
+    schuesse = schuesse.assign(np_xg=schuesse["shot_statsbomb_xg"].where(~schuesse["elfmeter"], 0.0),
+                               np_tor=schuesse["tor"] & ~schuesse["elfmeter"])
+    schuss = (schuesse.groupby("player_id")
+              .agg(schuesse=("id", "size"), tore=("tor", "sum"), np_tore=("np_tor", "sum"),
+                   xg=("shot_statsbomb_xg", "sum"), npxg=("np_xg", "sum")))
+
+    xg_je_schuss = schuesse.set_index("id")["shot_statsbomb_xg"]
+    vorlagen = ev[(ev["type"] == "Pass") & ev["pass_assisted_shot_id"].notna()]
+    vorlagen = vorlagen.assign(xa=vorlagen["pass_assisted_shot_id"].map(xg_je_schuss).fillna(0.0),
+                               assist=vorlagen["pass_goal_assist"].fillna(False).astype(bool))
+    pass_teil = (vorlagen.groupby("player_id")
+                 .agg(schluesselpaesse=("id", "size"), assists=("assist", "sum"), xa=("xa", "sum")))
+
+    df = schuss.join(pass_teil, how="outer").fillna(0)
+    ganzzahlig = ["schuesse", "tore", "np_tore", "schluesselpaesse", "assists"]
+    df[ganzzahlig] = df[ganzzahlig].astype(int)
+    df[["xg", "npxg", "xa"]] = df[["xg", "npxg", "xa"]].round(2)
+    return df.reset_index()
+
+
+def spielerprofile(saisonminuten: pd.DataFrame, torgefahr: pd.DataFrame,
+                   prog_paesse: pd.DataFrame, prog_ballfuehrungen: pd.DataFrame,
+                   events: pd.DataFrame, gewinne: pd.DataFrame,
+                   team: str = config.TEAM) -> pd.DataFrame:
+    """Profil je Spieler mit Saisonwerten und Werten pro 90 Minuten.
+
+    Pro-90-Werte (Spalten ``*_p90``) nur für Spieler mit mindestens config.MIN_MINUTEN
+    Minuten, sonst NaN. Kennzahlen:
+    npxG, xA, npxG + xA, Schlüsselpässe, progressive Pässe, progressive Ballführungen,
+    Pressures (StatsBomb-Event „Pressure“) und Ballgewinne (erste Aktion eines eigenen
+    Ballbesitzes nach Ballverlust des Gegners, siehe :func:`ballgewinne`).
+    """
+    pressures = (events[(events["team"] == team) & (events["type"] == "Pressure")]
+                 .groupby("player_id").size().rename("pressures"))
+    gewinne_je = gewinne.groupby("player_id").size().rename("ballgewinne")
+
+    df = (saisonminuten
+          .merge(torgefahr, on="player_id", how="left")
+          .merge(prog_paesse[["player_id", "progressive_paesse"]], on="player_id", how="left")
+          .merge(prog_ballfuehrungen[["player_id", "progressive_ballfuehrungen"]], on="player_id", how="left")
+          .merge(pressures, left_on="player_id", right_index=True, how="left")
+          .merge(gewinne_je, left_on="player_id", right_index=True, how="left"))
+    if "anzeigename" not in df.columns:
+        df["anzeigename"] = df["player_name"]
+    zaehl = ["schuesse", "tore", "np_tore", "schluesselpaesse", "assists", "progressive_paesse",
+             "progressive_ballfuehrungen", "pressures", "ballgewinne"]
+    df[zaehl] = df[zaehl].fillna(0).astype(int)
+    df[["xg", "npxg", "xa"]] = df[["xg", "npxg", "xa"]].fillna(0.0)
+    df["npxg_plus_xa"] = (df["npxg"] + df["xa"]).round(2)
+
+    for spalte in ["npxg", "xa", "npxg_plus_xa", "schluesselpaesse", "progressive_paesse",
+                   "progressive_ballfuehrungen", "pressures", "ballgewinne"]:
+        df[f"{spalte}_p90"] = pro_90(df[spalte], df["minuten"], df["ausreichend_minuten"]).round(2)
+    return df.sort_values("npxg_plus_xa_p90", ascending=False, na_position="last").reset_index(drop=True)

@@ -85,3 +85,35 @@ def test_ppda_verlauf_markiert_ausreisser(tmp_path):
     fig = grafiken.ppda_verlauf(team, team, spiele, tmp_path / "v.png", y_max=35)
     assert (tmp_path / "v.png").exists() and _quelle_auf(fig)
     assert "50,0" in [t.get_text() for t in fig.axes[0].texts]      # gekappter Wert beschriftet
+
+
+def _profile():
+    return pd.DataFrame({
+        "anzeigename": ["Anna Sturm", "Ben Mitte", "Carl Abwehr", "Tim Tor", "Kurz Einsatz"],
+        "hauptposition": ["Center Forward", "Center Midfield", "Center Back", "Goalkeeper", "Wing"],
+        "minuten": [1800.0, 2000.0, 2500.0, 3000.0, 200.0],
+        "ausreichend_minuten": [True, True, True, True, False],
+        "npxg_p90": [0.6, 0.2, 0.05, 0.0, None], "xa_p90": [0.1, 0.3, 0.02, 0.0, None],
+        "npxg_plus_xa_p90": [0.7, 0.5, 0.07, 0.0, None],
+        "schluesselpaesse_p90": [1.0, 2.5, 0.2, 0.0, None],
+        "progressive_paesse_p90": [1.0, 5.0, 4.0, 1.5, None],
+        "progressive_ballfuehrungen_p90": [2.0, 3.0, 1.0, 0.0, None],
+        "pressures_p90": [12.0, 20.0, 8.0, 0.1, None],
+        "ballgewinne_p90": [0.8, 2.0, 4.5, 5.0, None],
+    })
+
+
+def test_xg_xa_streuung(tmp_path):
+    fig = grafiken.xg_xa_streuung(_profile(), tmp_path / "s.png", min_beschriftung=0.15)
+    assert (tmp_path / "s.png").exists() and _quelle_auf(fig)
+    texte = " ".join(t.get_text() for t in fig.axes[0].texts)
+    assert "Sturm 0,70" in texte and "Mitte 0,50" in texte
+    assert "Abwehr" not in texte and "Einsatz" not in texte    # unter Schwelle / zu wenig Minuten
+
+
+def test_profil_tabelle_ohne_torhueter_und_kurzeinsaetze(tmp_path):
+    fig = grafiken.profil_tabelle(_profile(), tmp_path / "t.png")
+    assert (tmp_path / "t.png").exists() and _quelle_auf(fig)
+    namen = [t.get_text() for t in fig.axes[0].texts]
+    assert {"Anna Sturm", "Ben Mitte", "Carl Abwehr"} <= set(namen)
+    assert "Tim Tor" not in namen and "Kurz Einsatz" not in namen
