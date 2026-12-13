@@ -3,15 +3,21 @@
 Aufruf:  .venv/bin/python etl.py
 """
 
-from analyse import config
+from analyse import config, extract
 
-SCHRITTE = ["Extract", "Transform", "DQ", "Kennzahlen", "Grafiken", "Load"]
+OFFENE_SCHRITTE = ["Transform", "DQ", "Kennzahlen", "Grafiken", "Load"]
 
 
 def main() -> None:
-    """Führt die Pipeline-Schritte nacheinander aus (Etappe 0: nur Ablauf-Ausgabe)."""
+    """Führt die Pipeline-Schritte nacheinander aus."""
     print(f"Analyse {config.TEAM} – Saison-ID {config.SEASON_ID} ({config.QUELLE})")
-    for nr, schritt in enumerate(SCHRITTE, start=1):
+
+    # 1. Extract
+    daten = extract.extrahiere()
+    print(f"  1. Extract: {len(daten['spiele'])} Spiele, {len(daten['events']):,} Events, "
+          f"{len(daten['aufstellungen']):,} Aufstellungszeilen")
+
+    for nr, schritt in enumerate(OFFENE_SCHRITTE, start=2):
         print(f"  {nr}. {schritt}: noch nicht umgesetzt")
 
 

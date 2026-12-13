@@ -30,7 +30,12 @@ def test_config_schwellenwerte():
     assert 0 < config.PPDA_ZONE_ANTEIL < 1
 
 
-def test_etl_laeuft(capsys):
+def test_etl_laeuft(capsys, monkeypatch):
+    import pandas as pd
+
     import etl
+    # Extract durch Fake ersetzen, damit der Test ohne Netz und Cache läuft
+    leer = {"spiele": pd.DataFrame(), "events": pd.DataFrame(), "aufstellungen": pd.DataFrame()}
+    monkeypatch.setattr(etl.extract, "extrahiere", lambda: leer)
     etl.main()
     assert "Extract" in capsys.readouterr().out
