@@ -60,3 +60,28 @@ def test_karte_ballfuehrungen_zonen(tmp_path):
     assert pfad.exists() and _quelle_auf(fig)
     zonen_texte = [t.get_text() for t in fig.axes[0].texts if "%" in t.get_text()]
     assert len(zonen_texte) == 15                         # jede Zone ist beschriftet
+
+
+def test_pressing_grafiken(tmp_path):
+    from analyse import kennzahlen
+    events = pd.DataFrame({"team": config.TEAM, "type": "Pressure", "x": [100.0, 20.0],
+                           "y": [40.0, 5.0], "counterpress": [True, None]})
+    fig = grafiken.karte_pressures_zonen(kennzahlen.pressures_nach_zonen(events), tmp_path / "p.png")
+    assert (tmp_path / "p.png").exists() and _quelle_auf(fig)
+
+    gewinne = pd.DataFrame({"x": [100.0, 20.0], "y": [40.0, 5.0]})
+    kz = {"ballgewinne": 2, "high_turnovers": 1, "high_turnovers_mit_schuss": 1}
+    fig = grafiken.karte_ballgewinne_zonen(kennzahlen.ballgewinne_nach_zonen(gewinne), kz,
+                                           tmp_path / "b.png")
+    assert (tmp_path / "b.png").exists() and _quelle_auf(fig)
+    assert any("40 m" in t.get_text() for t in fig.axes[0].texts)
+
+
+def test_ppda_verlauf_markiert_ausreisser(tmp_path):
+    spiele = pd.DataFrame({"match_id": [1, 2], "match_week": [1, 2], "home_team": "A",
+                           "away_team": "B", "home_score": 1, "away_score": 0})
+    team = pd.DataFrame({"match_id": [1, 2], "gegnerpaesse": [100, 500],
+                         "defensivaktionen": [10, 10], "ppda": [10.0, 50.0]})
+    fig = grafiken.ppda_verlauf(team, team, spiele, tmp_path / "v.png", y_max=35)
+    assert (tmp_path / "v.png").exists() and _quelle_auf(fig)
+    assert "50,0" in [t.get_text() for t in fig.axes[0].texts]      # gekappter Wert beschriftet

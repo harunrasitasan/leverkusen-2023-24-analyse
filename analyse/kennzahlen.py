@@ -255,3 +255,184 @@ def passnetzwerk(events: pd.DataFrame, spielminuten: pd.DataFrame, team: str = c
     kanten = (paar.groupby(["spieler_a", "spieler_b"]).size().rename("paesse")
               .reset_index().sort_values("paesse", ascending=False, ignore_index=True))
     return knoten, kanten
+
+
+# --- Pressing: PPDA ------------------------------------------------------------------
+
+def ist_ppda_defensivaktion(events: pd.DataFrame) -> pd.Series:
+    """True für Defensivaktionen im Sinne der PPDA (siehe config.PPDA_AKTIONEN).
+
+    Tackling (Duel/Tackle), Interception, verlorener Bodenzweikampf (Dribbled Past) und Foul.
+    """
+    tackling = (events["type"] == "Duel") & (events["duel_type"] == "Tackle")
+    andere = events["type"].isin(["Interception", "Dribbled Past", "Foul Committed"])
+    return tackling | andere
+
+
+def ppda_je_spiel(events: pd.DataFrame, pressendes_team: str = config.TEAM) -> pd.DataFrame:
+    """PPDA (Passes per Defensive Action) des pressenden Teams je Spiel.
+
+    Definition: PPDA = gegnerische Pässe in der Pressing-Zone ÷ eigene Defensivaktionen in
+    derselben Zone. Die Zone sind die vorderen 60 % des Feldes aus Sicht des pressenden
+    Teams – für **beide** Werte:
+
+    - gegnerische Pässe: aus dem laufenden Spiel (ohne Standards), angekommen oder nicht,
+      mit Startpunkt in den hinteren 60 % des Gegners (x < 72 aus Gegnersicht)
+    - Defensivaktionen: Tacklings, Interceptions, verlorene Bodenzweikämpfe, Fouls des
+      pressenden Teams mit x ≥ 48 (aus eigener Sicht)
+
+    Lesart: Wie viele Pässe lässt ein Team den Gegner im Aufbau spielen, bevor es
+    eingreift? **Niedriger = intensiveres Pressing.**
+    Quelle: Colin Trainor (2014), StatsBomb-Glossar „PPDA“.
+
+    Hinweis zu den Koordinaten: StatsBomb speichert jedes Event aus Sicht des ausführenden
+    Teams (Angriff nach rechts). Deshalb x < 72 für Gegnerpässe und x ≥ 48 für eigene Aktionen
+    – beides beschreibt dieselbe Fläche des Platzes.
+
+    Spalten: match_id, gegnerpaesse, defensivaktionen, ppda.
+    """
+    grenze_eigen = config.FELD_LAENGE * (1 - config.PPDA_ZONE_ANTEIL)   # 48
+    grenze_gegner = config.FELD_LAENGE * config.PPDA_ZONE_ANTEIL        # 72
+    spiele = events.loc[events["team"] == pressendes_team, "match_id"].unique()
+    im_spiel = events[events["match_id"].isin(spiele)]
+
+    gegner = im_spiel[im_spiel["team"] != pressendes_team]
+    paesse = gegner[(gegner["type"] == "Pass")
+                    & ~gegner["pass_type"].isin(config.AUSGESCHLOSSENE_PASSTYPEN)
+                    & (gegner["x"] < grenze_gegner)]
+    eigen = im_spiel[im_spiel["team"] == pressendes_team]
+    aktionen = eigen[ist_ppda_defensivaktion(eigen) & (eigen["x"] >= grenze_eigen)]
+
+    df = pd.DataFrame({"gegnerpaesse": paesse.groupby("match_id").size(),
+                       "defensivaktionen": aktionen.groupby("match_id").size()})
+    df = df.reindex(spiele).fillna(0).astype(int)
+    df["ppda"] = (df["gegnerpaesse"] / df["defensivaktionen"].replace(0, np.nan)).round(2)
+    return df.rename_axis("match_id").reset_index()
+
+
+def ppda_saison(ppda_spiele: pd.DataFrame) -> float:
+    """Saison-PPDA = Summe aller Pässe ÷ Summe aller Aktionen (nicht Mittelwert der Spiele).
+
+    So zählt jedes Spiel mit seinem tatsächlichen Gewicht; ein Mittelwert von Quotienten
+    würde Spiele mit wenigen Aktionen überbewerten.
+    """
+    return round(ppda_spiele["gegnerpaesse"].sum() / ppda_spiele["defensivaktionen"].sum(), 2)
+
+
+# --- Pressing: Pressures und Gegenpressing ------------------------------------------
+
+def pressures_nach_zonen(events: pd.DataFrame, team: str = config.TEAM) -> pd.DataFrame:
+    """Pressures (StatsBomb: Spieler setzt den ballführenden Gegner unter Druck) je Zone.
+
+    Spalten: drittel, kanal, pressures, davon_gegenpressing, anteil (an allen Pressures).
+    Gegenpressing = StatsBomb-Merkmal ``counterpress``: Pressure innerhalb von 5 Sekunden
+    nach einem eigenen Ballverlust aus dem Spiel.
+    """
+    p = events[(events["team"] == team) & (events["type"] == "Pressure")]
+    df = zone(p["x"], p["y"]).assign(gegenpressing=p["counterpress"].fillna(False).astype(bool))
+    tabelle = (df.groupby(["drittel", "kanal"], observed=False)
+                 .agg(pressures=("gegenpressing", "size"), davon_gegenpressing=("gegenpressing", "sum"))
+                 .reset_index())
+    tabelle["davon_gegenpressing"] = tabelle["davon_gegenpressing"].astype(int)
+    gesamt = tabelle["pressures"].sum()
+    tabelle["anteil"] = (tabelle["pressures"] / gesamt).round(3) if gesamt else 0.0
+    return tabelle
+
+
+def pressing_kennzahlen(events: pd.DataFrame, spielminuten: pd.DataFrame,
+                        team: str = config.TEAM) -> dict[str, float]:
+    """Kompakte Team-Kennzahlen zu Pressures.
+
+    - pressures_pro_spiel
+    - anteil_angriffsdrittel: Anteil der Pressures im Angriffsdrittel (x ≥ 80)
+    - anteil_gegenpressing: Anteil der Pressures mit counterpress = True
+    """
+    p = events[(events["team"] == team) & (events["type"] == "Pressure")]
+    spiele = events.loc[events["team"] == team, "match_id"].nunique()
+    return {
+        "pressures": int(len(p)),
+        "pressures_pro_spiel": round(len(p) / spiele, 1),
+        "anteil_angriffsdrittel": round((p["x"] >= config.DRITTEL_GRENZEN_X[1]).mean(), 3),
+        "anteil_gegenpressing": round(p["counterpress"].fillna(False).astype(bool).mean(), 3),
+    }
+
+
+# --- Pressing: Ballgewinne und High Turnovers --------------------------------------
+
+def ballgewinne(events: pd.DataFrame, team: str = config.TEAM) -> pd.DataFrame:
+    """Alle Ballgewinne eines Teams aus dem laufenden Spiel – eine Zeile je Ballgewinn.
+
+    Definition: Ein Ballgewinn ist der Beginn eines eigenen Ballbesitzes (StatsBomb-Spalte
+    ``possession``), wenn
+    - der vorherige Ballbesitz beim Gegner lag und
+    - der Ballbesitz aus dem Spiel entsteht (``play_pattern`` Regular Play, From Counter,
+      From Keeper) – nicht durch Einwurf, Freistoß, Ecke, Abstoß oder Anstoß.
+    Ort = erstes eigenes Event mit Koordinate in diesem Ballbesitz.
+
+    Warum über Ballbesitze statt über einzelne Events (Ball Recovery, Interception, Tackling)?
+    So wird jeder Ballgewinn genau einmal gezählt, egal durch welche Aktion er entstand.
+
+    Zusätzliche Spalten:
+    - ``distanz_tor_m``: Distanz zur gegnerischen Tormitte
+    - ``high_turnover``: Ballgewinn höchstens 40 m vor dem gegnerischen Tor
+      (Definition StatsBomb/Opta „High Turnover“)
+    - ``mit_schuss``: dieser Ballbesitz endete mit einem eigenen Schuss
+    """
+    ev = events.sort_values(["match_id", "index"])
+    besitz = (ev.groupby(["match_id", "possession"], as_index=False)
+                .agg(besitz_team=("possession_team", "first"), spielmuster=("play_pattern", "first")))
+    besitz["vorher_team"] = besitz.groupby("match_id")["besitz_team"].shift()
+    gewonnen = besitz[(besitz["besitz_team"] == team) & (besitz["vorher_team"].notna())
+                      & (besitz["vorher_team"] != team)
+                      & besitz["spielmuster"].isin(config.BALLGEWINN_SPIELMUSTER)]
+
+    eigene = ev[(ev["team"] == team) & ev["x"].notna()]
+    ort = eigene.groupby(["match_id", "possession"], as_index=False).first()[
+        ["match_id", "possession", "type", "x", "y", "player_id"]]
+    schuss = (ev[(ev["team"] == team) & (ev["type"] == "Shot")]
+              .groupby(["match_id", "possession"]).size().rename("schuesse").reset_index())
+
+    df = (gewonnen.merge(ort, on=["match_id", "possession"], how="inner")
+                  .merge(schuss, on=["match_id", "possession"], how="left"))
+    df["distanz_tor_m"] = distanz_zum_tor_m(df["x"], df["y"]).round(1)
+    df["high_turnover"] = df["distanz_tor_m"] <= config.HIGH_TURNOVER_DISTANZ_M
+    df["mit_schuss"] = df["schuesse"].fillna(0) > 0
+    return df.drop(columns=["schuesse", "besitz_team", "vorher_team"]).rename(
+        columns={"type": "erstes_event"})
+
+
+def ballgewinne_nach_zonen(gewinne: pd.DataFrame) -> pd.DataFrame:
+    """Ballgewinne je Zone. Spalten: drittel, kanal, ballgewinne, anteil."""
+    df = zone(gewinne["x"], gewinne["y"])
+    tabelle = df.groupby(["drittel", "kanal"], observed=False).size().rename("ballgewinne").reset_index()
+    gesamt = tabelle["ballgewinne"].sum()
+    tabelle["anteil"] = (tabelle["ballgewinne"] / gesamt).round(3) if gesamt else 0.0
+    return tabelle
+
+
+def ballgewinn_kennzahlen(gewinne: pd.DataFrame, anzahl_spiele: int) -> dict[str, float]:
+    """Team-Kennzahlen zu Ballgewinnen und High Turnovers."""
+    ht = gewinne[gewinne["high_turnover"]]
+    return {
+        "ballgewinne": int(len(gewinne)),
+        "ballgewinne_pro_spiel": round(len(gewinne) / anzahl_spiele, 1),
+        "anteil_gegnerische_haelfte": round((gewinne["x"] >= MITTELLINIE_X).mean(), 3),
+        "high_turnovers": int(len(ht)),
+        "high_turnovers_pro_spiel": round(len(ht) / anzahl_spiele, 1),
+        "high_turnovers_mit_schuss": int(ht["mit_schuss"].sum()),
+        "anteil_high_turnovers_mit_schuss": round(ht["mit_schuss"].mean(), 3) if len(ht) else 0.0,
+    }
+
+
+def ppda_gegner_je_spiel(events: pd.DataFrame, team: str = config.TEAM) -> pd.DataFrame:
+    """PPDA der jeweiligen Gegner gegen ``team`` – wie stark wurde Leverkusen selbst angelaufen?
+
+    Gleiche Definition wie :func:`ppda_je_spiel`, nur mit dem Gegner als pressendem Team.
+    Spalten wie ppda_je_spiel plus ``gegner``.
+    """
+    teile = []
+    for _, spiel in events.groupby("match_id"):
+        gegner = sorted(set(spiel["team"].dropna()) - {team})
+        if len(gegner) == 1:
+            teile.append(ppda_je_spiel(spiel, gegner[0]).assign(gegner=gegner[0]))
+    return pd.concat(teile, ignore_index=True)

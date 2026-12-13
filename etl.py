@@ -44,19 +44,36 @@ def main() -> None:
     daten["ballfuehrungen_zonen"] = zonen
     knoten, kanten = kennzahlen.passnetzwerk(events, daten["spielminuten"])
     daten["passnetz_knoten"], daten["passnetz_kanten"] = knoten, kanten
+    # Pressing
+    ppda_team = kennzahlen.ppda_je_spiel(events)
+    ppda_gegner = kennzahlen.ppda_gegner_je_spiel(events)
+    pressures = kennzahlen.pressures_nach_zonen(events)
+    gewinne = kennzahlen.ballgewinne(events)
+    gewinn_kz = kennzahlen.ballgewinn_kennzahlen(gewinne, len(daten["spiele"]))
+    daten.update(ppda_team=ppda_team, ppda_gegner=ppda_gegner, pressures_zonen=pressures,
+                 ballgewinne=gewinne, ballgewinne_zonen=kennzahlen.ballgewinne_nach_zonen(gewinne))
     print(f"  4. Kennzahlen: {grafiken.zahl_de(len(progressive))} progressive Pässe "
           f"({grafiken.zahl_de(len(progressive) / len(daten['spiele']), 1)} pro Spiel), "
           f"{grafiken.zahl_de(zonen['progressive_ballfuehrungen'].sum())} progressive Ballführungen, "
           f"Passnetzwerk mit {len(knoten)} Stammspielern")
+    print(f"     Pressing: PPDA {grafiken.zahl_de(kennzahlen.ppda_saison(ppda_team), 1)} "
+          f"(Gegner: {grafiken.zahl_de(kennzahlen.ppda_saison(ppda_gegner), 1)}), "
+          f"{grafiken.zahl_de(pressures['pressures'].sum())} Pressures, "
+          f"{grafiken.zahl_de(gewinn_kz['ballgewinne'])} Ballgewinne, "
+          f"{gewinn_kz['high_turnovers']} High Turnovers")
 
     # 5. Grafiken
     namen = daten["saisonminuten"].set_index("player_id")["anzeigename"]
     pfade = [config.DOCS_DIR / n for n in
-             ("progressive_paesse.png", "passnetzwerk.png", "ballfuehrungen_zonen.png")]
+             ("progressive_paesse.png", "passnetzwerk.png", "ballfuehrungen_zonen.png",
+              "ppda_verlauf.png", "pressures_zonen.png", "ballgewinne_zonen.png")]
     grafiken.karte_progressive_paesse(progressive, pp_spieler, pfade[0])
     grafiken.karte_passnetzwerk(knoten, kanten, namen, pfade[1])
     grafiken.karte_ballfuehrungen_zonen(zonen, pfade[2])
-    print("  5. Grafiken: " + ", ".join(str(p.relative_to(config.PROJEKT_DIR)) for p in pfade))
+    grafiken.ppda_verlauf(ppda_team, ppda_gegner, daten["spiele"], pfade[3])
+    grafiken.karte_pressures_zonen(pressures, pfade[4])
+    grafiken.karte_ballgewinne_zonen(daten["ballgewinne_zonen"], gewinn_kz, pfade[5])
+    print(f"  5. Grafiken: {len(pfade)} Dateien in docs/")
 
     for nr, schritt in enumerate(OFFENE_SCHRITTE, start=6):
         print(f"  {nr}. {schritt}: noch nicht umgesetzt")

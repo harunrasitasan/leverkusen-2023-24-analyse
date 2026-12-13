@@ -41,8 +41,20 @@ PROGRESSIV_GEGNER_HAELFTE_M = 10.0   # Start und Ende in der gegnerischen Hälft
 AUSGESCHLOSSENE_PASSTYPEN = ("Corner", "Free Kick", "Throw-in", "Goal Kick", "Kick Off")
 
 # --- Pressing ----------------------------------------------------------------
-# PPDA-Zone: vordere 60 % des Feldes aus Leverkusen-Sicht (x >= 48 bei Länge 120).
+# PPDA-Zone: vordere 60 % des Feldes aus Sicht des pressenden Teams (x >= 48 bei Länge 120).
+# Für beide Werte gleich: gegnerische Pässe in ihren hinteren 60 % (x < 72 aus Gegnersicht)
+# und eigene Defensivaktionen in den vorderen 60 % (x >= 48 aus eigener Sicht).
 PPDA_ZONE_ANTEIL = 0.60
+# Defensivaktionen für PPDA (StatsBomb-Events):
+#   Tackling      = Duel mit duel_type "Tackle"
+#   Interception  = Interception
+#   Zweikampf     = Dribbled Past (verlorener Bodenzweikampf, entspricht Opta „Challenge“)
+#   Foul          = Foul Committed
+# Kopfballduelle zählen nicht – PPDA misst das Anlaufen am Boden.
+PPDA_AKTIONEN = ("Tackle", "Interception", "Dribbled Past", "Foul Committed")
+# Ballgewinn = neuer Ballbesitz aus dem Spiel heraus (StatsBomb play_pattern),
+# nicht nach Einwurf, Freistoß, Ecke, Abstoß, Anstoß.
+BALLGEWINN_SPIELMUSTER = ("Regular Play", "From Counter", "From Keeper")
 # High Turnover: Ballgewinn höchstens 40 m vor dem gegnerischen Tor.
 HIGH_TURNOVER_DISTANZ_M = 40.0
 

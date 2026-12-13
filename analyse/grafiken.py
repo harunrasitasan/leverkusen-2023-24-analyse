@@ -142,18 +142,20 @@ def karte_passnetzwerk(knoten: pd.DataFrame, kanten: pd.DataFrame, namen: pd.Ser
     return fig
 
 
-def karte_ballfuehrungen_zonen(zonen: pd.DataFrame, pfad: Path) -> plt.Figure:
-    """Progressive Ballführungen je Startzone (3 Drittel × 5 Kanäle) als Flächenkarte.
+def zonenkarte(zonen: pd.DataFrame, wert_spalte: str, anteil_spalte: str, titel: str,
+               untertitel: str, fusszeile: str, pfad: Path,
+               kreis_radius_m: float | None = None, kreis_text: str = "") -> plt.Figure:
+    """Flächenkarte für 15 Zonen (3 Drittel × 5 Kanäle) mit Anzahl und Anteil je Zone.
 
-    ``zonen``: Ergebnis von kennzahlen.ballfuehrungen_nach_zonen.
-    Farbe: eine Farbe von hell (wenig) nach dunkel (viel); Zahl und Anteil stehen in jeder Zone.
+    Farbe: eine Farbe von hell (wenig) nach dunkel (viel). Optional ein Halbkreis um das
+    gegnerische Tor (z. B. 40 m für High Turnovers).
     """
     from matplotlib import colormaps
     from matplotlib.colors import Normalize
-    from matplotlib.patches import Rectangle
+    from matplotlib.patches import Arc, Rectangle
 
     farbskala = colormaps["Reds"]
-    norm = Normalize(0, zonen["progressive_ballfuehrungen"].max())
+    norm = Normalize(0, zonen[wert_spalte].max())
     x_grenzen = [0.0, *config.DRITTEL_GRENZEN_X, config.FELD_LAENGE]
     y_grenzen = [0.0, *config.KANAL_GRENZEN_Y, config.FELD_BREITE]
 
@@ -167,14 +169,26 @@ def karte_ballfuehrungen_zonen(zonen: pd.DataFrame, pfad: Path) -> plt.Figure:
         i = config.DRITTEL_NAMEN.index(z.drittel)
         j = config.KANAL_NAMEN.index(z.kanal)
         x0, x1, y0, y1 = x_grenzen[i], x_grenzen[i + 1], y_grenzen[j], y_grenzen[j + 1]
-        wert = norm(z.progressive_ballfuehrungen)
-        farbe = farbskala(0.08 + 0.8 * wert)           # Skala ohne fast-weiß und fast-schwarz
-        ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, facecolor=farbe,
+        wert = norm(getattr(z, wert_spalte))
+        ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, facecolor=farbskala(0.08 + 0.8 * wert),
                                edgecolor="white", linewidth=2, zorder=1))
         schrift = "white" if wert > 0.55 else TEXT
         ax.text((x0 + x1) / 2, (y0 + y1) / 2,
-                f"{z.progressive_ballfuehrungen}\n{zahl_de(100 * z.anteil_an_progressiven, 0)} %",
+                f"{zahl_de(getattr(z, wert_spalte))}\n{zahl_de(100 * getattr(z, anteil_spalte), 0)} %",
                 ha="center", va="center", fontsize=12, color=schrift, fontweight="bold", zorder=4)
+
+    if kreis_radius_m:
+        r = kreis_radius_m / config.YARD_IN_METER
+        bogen = Arc((config.FELD_LAENGE, config.FELD_BREITE / 2), 2 * r, 2 * r, theta1=90,
+                    theta2=270, color=TEXT, linewidth=2, linestyle="--", zorder=5)
+        ax.add_patch(bogen)
+        feld = Rectangle((0, 0), config.FELD_LAENGE, config.FELD_BREITE, transform=ax.transData)
+        bogen.set_clip_path(feld)                        # Bogen endet an den Seitenlinien
+        # Beschriftung innen am unteren Ende des Bogens
+        y_text = config.FELD_BREITE - 2
+        x_bogen = config.FELD_LAENGE - (r ** 2 - (y_text - config.FELD_BREITE / 2) ** 2) ** 0.5
+        ax.text(x_bogen + 1.5, y_text, kreis_text, ha="left", va="bottom", fontsize=10,
+                color=TEXT, zorder=5)
 
     for j, kanal in enumerate(config.KANAL_NAMEN):     # Kanalnamen links neben dem Feld
         ax.text(-2, (y_grenzen[j] + y_grenzen[j + 1]) / 2, kanal, ha="right", va="center",
@@ -183,16 +197,95 @@ def karte_ballfuehrungen_zonen(zonen: pd.DataFrame, pfad: Path) -> plt.Figure:
         ax.text((x_grenzen[i] + x_grenzen[i + 1]) / 2, config.FELD_BREITE + 3, drittel,
                 ha="center", va="top", fontsize=10, color=TEXT_GRAU)
 
-    gesamt = int(zonen["progressive_ballfuehrungen"].sum())
-    titel = axs["title"]
-    titel.text(0, 0.72, "Wo Leverkusen den Ball nach vorne trägt", fontsize=18, color=TEXT,
-               fontweight="bold", ha="left", va="center")
-    titel.text(0, 0.22, f"{zahl_de(gesamt)} progressive Ballführungen (Wyscout-Definition) "
-                        "nach Startzone · Zahl und Anteil je Zone · Spielrichtung →",
-               fontsize=11, color=TEXT_GRAU, ha="left", va="center")
+    kopf = axs["title"]
+    kopf.text(0, 0.72, titel, fontsize=18, color=TEXT, fontweight="bold", ha="left", va="center")
+    kopf.text(0, 0.22, untertitel, fontsize=11, color=TEXT_GRAU, ha="left", va="center")
     axs["endnote"].axis("off")
-    _fusszeile(fig, "Zonen: 3 Drittel × 5 Kanäle (Flügel, Halbräume, Zentrum)")
+    _fusszeile(fig, fusszeile)
 
     pfad.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(pfad, dpi=150, facecolor="white", bbox_inches="tight", pad_inches=0.3)
+    return fig
+
+
+def karte_ballfuehrungen_zonen(zonen: pd.DataFrame, pfad: Path) -> plt.Figure:
+    """Progressive Ballführungen je Startzone (Ergebnis von kennzahlen.ballfuehrungen_nach_zonen)."""
+    gesamt = int(zonen["progressive_ballfuehrungen"].sum())
+    return zonenkarte(
+        zonen, "progressive_ballfuehrungen", "anteil_an_progressiven",
+        "Wo Leverkusen den Ball nach vorne trägt",
+        f"{zahl_de(gesamt)} progressive Ballführungen (Wyscout-Definition) nach Startzone · "
+        "Zahl und Anteil je Zone · Spielrichtung →",
+        "Zonen: 3 Drittel × 5 Kanäle (Flügel, Halbräume, Zentrum)", pfad)
+
+
+def karte_pressures_zonen(zonen: pd.DataFrame, pfad: Path) -> plt.Figure:
+    """Pressures je Zone (Ergebnis von kennzahlen.pressures_nach_zonen)."""
+    gesamt = int(zonen["pressures"].sum())
+    gegen = int(zonen["davon_gegenpressing"].sum())
+    return zonenkarte(
+        zonen, "pressures", "anteil", "Wo Leverkusen presst",
+        f"{zahl_de(gesamt)} Pressures, davon {zahl_de(100 * gegen / gesamt, 0)} % Gegenpressing "
+        "(≤ 5 s nach Ballverlust) · Zahl und Anteil je Zone · Spielrichtung →",
+        "Pressure = Spieler setzt den ballführenden Gegner unter Druck (StatsBomb)", pfad)
+
+
+def karte_ballgewinne_zonen(zonen: pd.DataFrame, kennzahl: dict, pfad: Path) -> plt.Figure:
+    """Ballgewinne je Zone mit 40-m-Bogen für High Turnovers."""
+    return zonenkarte(
+        zonen, "ballgewinne", "anteil", "Wo Leverkusen den Ball zurückgewinnt",
+        f"{zahl_de(kennzahl['ballgewinne'])} Ballgewinne aus dem Spiel · "
+        f"{kennzahl['high_turnovers']} High Turnovers (≤ 40 m vor dem Tor), davon "
+        f"{kennzahl['high_turnovers_mit_schuss']} mit Schuss · Spielrichtung →",
+        "Ballgewinn = neuer Ballbesitz aus dem Spiel, Ort = erste eigene Aktion", pfad,
+        kreis_radius_m=config.HIGH_TURNOVER_DISTANZ_M, kreis_text="40 m vor dem Tor")
+
+
+def ppda_verlauf(ppda_team: pd.DataFrame, ppda_gegner: pd.DataFrame, spiele: pd.DataFrame,
+                 pfad: Path, y_max: float = 35.0) -> plt.Figure:
+    """PPDA je Spieltag: Leverkusen (Pressing) und Gegner (Pressing gegen Leverkusen).
+
+    Niedriger = intensiveres Pressing. Werte über ``y_max`` werden am oberen Rand markiert und
+    mit ihrem echten Wert beschriftet, damit einzelne Ausreißer die Skala nicht zerdrücken.
+    """
+    info = spiele[["match_id", "match_week", "home_team", "away_team", "home_score", "away_score"]]
+    team = ppda_team.merge(info, on="match_id").sort_values("match_week")
+    gegner = ppda_gegner.merge(info, on="match_id").sort_values("match_week")
+
+    fig, ax = plt.subplots(figsize=(13, 6.5))
+    fig.subplots_adjust(top=0.82, bottom=0.14, left=0.06, right=0.86)
+    for df, farbe, name, z in [(gegner, "#8a8a8a", "Gegner", 2),
+                               (team, FARBE_TEAM, "Leverkusen", 3)]:
+        y = df["ppda"].clip(upper=y_max)
+        ax.plot(df["match_week"], y, color=farbe, lw=2, marker="o", ms=6, zorder=z,
+                markeredgecolor="white", markeredgewidth=1.5)
+        for w, wert in zip(df["match_week"], df["ppda"]):
+            if wert > y_max:                                   # gekappter Ausreißer
+                ax.annotate(f"{zahl_de(wert, 1)}", (w, y_max), xytext=(0, 8),
+                            textcoords="offset points", ha="center", fontsize=9, color=TEXT)
+        saison = df["gegnerpaesse"].sum() / df["defensivaktionen"].sum()
+        # Direkte Beschriftung am Linienende statt Legende
+        ax.text(34.8, min(df["ppda"].iloc[-1], y_max), f"{name}\nSaison: {zahl_de(saison, 1)}",
+                va="center", ha="left", fontsize=10, color=TEXT, fontweight="bold")
+
+    ax.set_xlim(0.5, 34.5)
+    ax.set_ylim(0, y_max + 3)
+    ax.set_xticks(range(1, 35))
+    ax.tick_params(colors=TEXT_GRAU, labelsize=9, length=0)
+    ax.set_xlabel("Spieltag", color=TEXT_GRAU)
+    ax.set_ylabel("PPDA (niedriger = intensiveres Pressing)", color=TEXT_GRAU)
+    ax.grid(axis="y", color="#e6e6e6", lw=0.8)
+    for seite in ("top", "right", "left"):
+        ax.spines[seite].set_visible(False)
+    ax.spines["bottom"].set_color(LINIEN_FELD)
+
+    fig.text(0.06, 0.93, "Pressing-Intensität je Spieltag (PPDA)", fontsize=18, color=TEXT,
+             fontweight="bold", ha="left")
+    fig.text(0.06, 0.875, "Rot: Leverkusens Pressing · Grau: Pressing der Gegner gegen Leverkusen · "
+                          "Gegnerische Pässe ÷ eigene Defensivaktionen in den vorderen 60 % des Feldes",
+             fontsize=11, color=TEXT_GRAU, ha="left")
+    _fusszeile(fig, f"Werte über {y_max:g} am oberen Rand markiert")
+
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(pfad, dpi=150, facecolor="white")
     return fig

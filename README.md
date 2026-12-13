@@ -74,7 +74,39 @@ rechts trägt Frimpong ihn selbst (66 progressive Pässe, 178 progressive Ballf�
 | Josip Stanišić | Innenverteidiger rechts | 1.377 | 52 | 3,40 |
 | Amine Adli | Offensives Mittelfeld links | 1.002 | 35 | 3,15 |
 
-*Pressing und Schlüsselspieler (xG/xA) folgen.*
+## Ergebnisse II – Pressing
+
+### Pressing-Intensität (PPDA)
+
+![PPDA je Spieltag](docs/ppda_verlauf.png)
+
+Leverkusen ließ den Gegnern im Aufbau im Schnitt **13,8 Pässe pro eigener Defensivaktion**
+(Saison-PPDA). Umgekehrt liefen die Gegner Leverkusen deutlich weniger an (**17,5**) – viele
+Teams zogen sich gegen den Meister zurück, statt hoch zu pressen.
+
+Die Intensität schwankt stark mit Gegner und Spielstand: am höchsten gegen Dortmund
+(1:1, PPDA 6,7) und Gladbach (0:0, 7,1), am niedrigsten beim 5:1 in Frankfurt (56,3), als
+Leverkusen früh führte und den Ball kommen ließ, und beim 2:2 in München (25,2).
+
+### Wo gepresst und wo der Ball gewonnen wird
+
+![Pressures nach Zonen](docs/pressures_zonen.png)
+
+**4.786 Pressures** (140,8 pro Spiel), davon **34 % im Angriffsdrittel** und **23 % als
+Gegenpressing** (innerhalb von 5 Sekunden nach Ballverlust). Schwerpunkte sind die Flügel im
+Mitteldrittel und das Zentrum vor dem gegnerischen Strafraum.
+
+![Ballgewinne nach Zonen](docs/ballgewinne_zonen.png)
+
+**1.332 Ballgewinne aus dem Spiel** (39,2 pro Spiel) – aber nur **22 % in der gegnerischen
+Hälfte**. Die meisten Bälle gewinnt Leverkusen im Mitteldrittel und im eigenen Zentrum
+(inkl. gefangener Flanken des Torhüters). **High Turnovers** (Ballgewinn ≤ 40 m vor dem Tor)
+gab es 59-mal (1,7 pro Spiel) – doch **41 % davon führten zu einem Schuss**.
+
+**Lesart:** Leverkusen presst viel und früh an, gewinnt den Ball aber überwiegend im
+Mittelfeld zurück. Wenn der Ballgewinn hoch gelingt, ist er sehr gefährlich.
+
+*Schlüsselspieler (xG/xA) folgen.*
 
 ## Methodik
 
@@ -188,6 +220,50 @@ Pass- und Schusswinkel und ist schwerer zu verteidigen als am Flügel. Zonen wer
   zusammen; gezeichnet ab 100 Pässen in der Saison.
 - **Grenzen:** Der Saisondurchschnitt mischt Spiele mit unterschiedlicher Besetzung und
   verwischt Rotationen (siehe Doppel-Sechs). Er zeigt die Struktur, nicht einzelne Spielzüge.
+
+### PPDA (Passes per Defensive Action)
+
+**Definition:** PPDA = gegnerische Pässe ÷ eigene Defensivaktionen – **beide gezählt in
+derselben Zone**, den vorderen 60 % des Feldes aus Sicht des pressenden Teams.
+
+- **Gegnerische Pässe:** alle Pässe aus dem laufenden Spiel (angekommen oder nicht, ohne
+  Standards), die in den hinteren 60 % des Gegners beginnen.
+- **Defensivaktionen:** Tacklings (`Duel`/`Tackle`), Interceptions, verlorene Bodenzweikämpfe
+  (`Dribbled Past`, entspricht Opta „Challenge“) und Fouls (`Foul Committed`). Kopfballduelle
+  zählen nicht – PPDA misst das Anlaufen am Boden.
+- **Lesart:** Wie viele Pässe lässt ein Team den Gegner spielen, bevor es eingreift?
+  **Niedriger = intensiveres Pressing.**
+- **Saisonwert = Summe der Pässe ÷ Summe der Aktionen**, nicht Mittelwert der Spielwerte –
+  sonst würden Spiele mit wenigen Aktionen überbewertet.
+- **Koordinaten:** StatsBomb speichert jedes Event aus Sicht des ausführenden Teams. Gegnerpässe
+  bei x < 72 und eigene Aktionen bei x ≥ 48 beschreiben deshalb dieselbe Fläche.
+- **Grenzen:** PPDA hängt vom Ballbesitz des Gegners und vom Spielstand ab; Pressures ohne
+  Ballkontakt fließen nicht ein (dafür die eigene Kennzahl Pressures).
+
+**Quellen:** Colin Trainor (2014), *Defensive Metrics: Measuring the Intensity of a High Press*;
+StatsBomb-Glossar „PPDA“.
+
+### Pressures und Gegenpressing
+
+- **Pressure** (StatsBomb-Event): Ein Spieler läuft den ballführenden Gegner an und setzt ihn
+  unter Druck – unabhängig davon, ob der Ball gewonnen wird.
+- **Gegenpressing** (StatsBomb-Merkmal `counterpress`): Pressure innerhalb von **5 Sekunden
+  nach einem eigenen Ballverlust** aus dem Spiel.
+
+**Quelle:** StatsBomb Open Data, Event-Spezifikation (Pressure, counterpress).
+
+### Ballgewinn und High Turnover
+
+- **Ballgewinn:** Beginn eines eigenen Ballbesitzes (StatsBomb `possession`), wenn der Ball
+  vorher beim Gegner war und der Besitz **aus dem Spiel** entsteht (`play_pattern` Regular Play,
+  From Counter, From Keeper – nicht nach Einwurf, Freistoß, Ecke, Abstoß, Anstoß). Ort = erste
+  eigene Aktion. Über Ballbesitze statt einzelner Events wird jeder Ballgewinn genau einmal
+  gezählt, egal ob er durch Tackling, Interception oder einen aufgesammelten Ball entstand.
+- **High Turnover:** Ballgewinn **höchstens 40 m vor dem gegnerischen Tor** (Distanz zur
+  Tormitte). Zusätzlich: Anteil der High Turnovers, deren Ballbesitz mit einem Schuss endet.
+
+**Quelle:** StatsBomb, Definition „High Turnovers“ (Ballbesitze, die innerhalb von 40 m vor
+dem gegnerischen Tor beginnen).
 
 ## Ausführen
 
