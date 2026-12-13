@@ -1,0 +1,47 @@
+"""Zentrale Konfiguration: alle IDs, Pfade und fachlichen Schwellenwerte an einer Stelle.
+
+Warum zentral? So ist jede Annahme der Analyse an genau einem Ort sichtbar und
+änderbar – und im Vorstellungsgespräch schnell nachvollziehbar.
+"""
+
+from pathlib import Path
+
+# --- Datenquelle: StatsBomb Open Data ---------------------------------------
+COMPETITION_ID = 9      # 1. Bundesliga
+SEASON_ID = 281         # Saison 2023/24
+TEAM = "Bayer Leverkusen"
+ERWARTETE_SPIELE = 34   # komplette Ligasaison
+QUELLE = "Daten: StatsBomb Open Data"  # Pflicht-Hinweis auf jeder Grafik
+
+# --- Pfade -------------------------------------------------------------------
+PROJEKT_DIR = Path(__file__).resolve().parent.parent
+CACHE_DIR = PROJEKT_DIR / "data" / "cache"
+OUTPUT_DIR = PROJEKT_DIR / "output"
+DOCS_DIR = PROJEKT_DIR / "docs"
+SQLITE_PFAD = OUTPUT_DIR / "leverkusen_2023_24.sqlite"
+
+# --- Spielfeld (StatsBomb-Koordinatensystem) ---------------------------------
+# StatsBomb misst in Yards: x = 0..120 (Länge), y = 0..80 (Breite).
+# Jedes Team spielt in den Event-Daten immer von links (x=0) nach rechts (x=120).
+FELD_LAENGE = 120.0
+FELD_BREITE = 80.0
+YARD_IN_METER = 0.9144
+
+# --- Spielerkennzahlen -------------------------------------------------------
+# Pro-90-Werte nur für Spieler mit mindestens 900 Minuten (≈ 10 volle Spiele).
+# Grund: Bei wenig Einsatzzeit schwanken Pro-90-Werte stark (kleine Stichprobe).
+MIN_MINUTEN = 900
+
+# --- Progressive Pässe (Wyscout-Definition) ----------------------------------
+# Verkürzung der Distanz zum gegnerischen Tor in Metern, abhängig von der Zone.
+PROGRESSIV_EIGENE_HAELFTE_M = 30.0   # Start und Ende in der eigenen Hälfte
+PROGRESSIV_UEBER_MITTE_M = 15.0      # Start eigene, Ende gegnerische Hälfte
+PROGRESSIV_GEGNER_HAELFTE_M = 10.0   # Start und Ende in der gegnerischen Hälfte
+# Standardsituationen, die NICHT zählen (StatsBomb-Feld pass_type)
+AUSGESCHLOSSENE_PASSTYPEN = ("Corner", "Free Kick", "Throw-in", "Goal Kick", "Kick Off")
+
+# --- Pressing ----------------------------------------------------------------
+# PPDA-Zone: vordere 60 % des Feldes aus Leverkusen-Sicht (x >= 48 bei Länge 120).
+PPDA_ZONE_ANTEIL = 0.60
+# High Turnover: Ballgewinn höchstens 40 m vor dem gegnerischen Tor.
+HIGH_TURNOVER_DISTANZ_M = 40.0

@@ -1,0 +1,14 @@
+# Virtuelle Umgebung
+.venv/
+
+# Python-Artefakte
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Ergebnisse und Daten-Cache (werden von etl.py erzeugt)
+output/
+data/cache/
+
+# macOS
+.DS_Store
