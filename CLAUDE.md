@@ -15,7 +15,7 @@ mit den kostenlosen **StatsBomb Open Data** (`competition_id=9`, `season_id=281`
 ## Technik
 - Python 3.13, pandas, statsbombpy, mplsoccer, matplotlib, pytest
 - Feste Versionen in `requirements.txt` (exakt gepinnt mit `==`)
-- Ergebnisse als CSV und SQLite; später Dashboard in Tableau Public
+- Ergebnisse als CSV und SQLite; Dashboards in Tableau Public (selbst gebaut, im README verlinkt)
 
 ## Struktur
 ```
@@ -29,7 +29,8 @@ analyse/
   grafiken.py       Visualisierungen mit mplsoccer/matplotlib
   load.py           Export nach CSV und SQLite
 tests/              Unit-Tests für jede Kennzahl und jede DQ-Regel (kleine Testdaten, kein Netz)
-docs/               Erzeugte Grafiken für das README (wird versioniert)
+docs/               Methodik (methodik.md, methodik.en.md) und erzeugte Grafiken (wird versioniert)
+  en/               dieselben Grafiken auf Englisch für README.en.md
 output/             Ergebnisse (in .gitignore)
 data/cache/         Zwischengespeicherte StatsBomb-Daten (in .gitignore)
 ```
@@ -60,6 +61,9 @@ data/cache/         Zwischengespeicherte StatsBomb-Daten (in .gitignore)
 11. Vergleich mit den Gegnern (gleiche Kennzahlen für beide Seiten, ballbesitzbereinigt)
 12. Spielstand und Schlussphase (Kennzahlen je Spielstand, Tore je Phase, Punktwert später Tore)
 13. Einzelne Spiele (Saisonübersicht xG je Spiel, Spielbericht für jedes Spiel)
+14. Tableau Public: Dashboards „Spielerprofile“, „Spielübersicht“ und „Pressing & Gegnervergleich“
+    (Werte gegen die Pipeline geprüft, im README verlinkt); dazu englische Fassung
+    (README.en.md, docs/methodik.en.md, Grafiken in docs/en/)
 
 ## Arbeitsregeln
 - **Nach jeder freigegebenen Etappe ein Commit** mit klarer deutscher Commit-Nachricht.
@@ -77,5 +81,6 @@ data/cache/         Zwischengespeicherte StatsBomb-Daten (in .gitignore)
   (z. B. „Daten: StatsBomb Open Data“).
 - **Sprache:** README und Code-Kommentare auf Deutsch. Bezeichner dürfen deutsch sein
   (Vorbild IHK-Projekt), Bibliotheks-/Datenfelder bleiben im Original.
+  Die englische Fassung (README.en.md, docs/methodik.en.md) bei jeder Änderung mitziehen.
 - Keine Netzwerkzugriffe in Tests; Testdaten als kleine DataFrames/Fixtures.
 - Keine Zahlen „aus dem Gedächtnis“ ins README – nur, was die Pipeline berechnet.
