@@ -1,7 +1,7 @@
 """Kennzahlen: fachlich definierte Messgrößen für Spielaufbau, Pressing und Spieler.
 
 Jede Kennzahl ist im Docstring definiert (Was wird gezählt? Welche Schwellen? Quelle?)
-und im README erklärt.
+und im README (Kurzfassung) sowie in docs/methodik.md ausführlich erklärt.
 """
 
 from __future__ import annotations
