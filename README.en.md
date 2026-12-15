@@ -304,22 +304,22 @@ overall rating.
 ## Metrics at a glance
 
 Every metric is defined in the code (docstring) and described in detail – with rationale,
-limitations and source – in **[docs/methodik.md](docs/methodik.md)** (in German). That document
+limitations and source – in **[docs/methodik.en.md](docs/methodik.en.md)**. That document
 also covers the pipeline, minutes played and the data quality rules.
 
 | Metric | Short definition | Source |
 |---|---|---|
-| [Progressive pass](docs/methodik.md#progressiver-pass) | completed open-play pass that moves the ball ≥ 30 m (own half) / ≥ 15 m (across the halfway line) / ≥ 10 m (opponent's half) closer to the centre of the goal | Wyscout |
-| [Progressive carry](docs/methodik.md#progressive-ballführung) | carry (`Carry`) with the same thresholds | Wyscout |
-| [Pitch zones](docs/methodik.md#spielfeldzonen) | 3 thirds × 5 channels (wings, half-spaces, centre) | positional play theory |
-| [PPDA](docs/methodik.md#ppda-passes-per-defensive-action) | opponent passes ÷ own defensive actions, both in the front 60% of the pitch; season value as sum ÷ sum; lower = more pressing | Trainor (StatsBomb), Wyscout |
-| [Pressures / counterpressing](docs/methodik.md#pressures-und-gegenpressing) | closing down the opponent in possession; counterpressing = within 5 s of losing the ball | StatsBomb |
-| [Ball recovery / high turnover](docs/methodik.md#ballgewinn-und-high-turnover) | own open-play possession after opponent possession; high turnover = at most 40 m from the opponent's goal | Opta / The Analyst |
-| [xG / npxG](docs/methodik.md#xg-und-npxg) | probability of a shot becoming a goal from the StatsBomb model; npxG excludes penalties | StatsBomb |
-| [xA](docs/methodik.md#xa-expected-assists) | sum of the xG of shots that come directly from the player's pass | StatsBomb data |
-| [Team comparison](docs/methodik.md#teamvergleich) | the same metrics for both sides; pressing per 100 opponent passes (possession-adjusted) | StatsBomb |
-| [Points value of a goal](docs/methodik.md#spielstand-und-punktwert) | points after the goal − points before, as if the match ended at that moment | own definition |
-| [Per-90 values](docs/methodik.md#pro-90-profile) | season total ÷ minutes played × 90, only from 900 minutes; minutes per half incl. stoppage time | – |
+| [Progressive pass](docs/methodik.en.md#progressive-pass) | completed open-play pass that moves the ball ≥ 30 m (own half) / ≥ 15 m (across the halfway line) / ≥ 10 m (opponent's half) closer to the centre of the goal | Wyscout |
+| [Progressive carry](docs/methodik.en.md#progressive-carry) | carry (`Carry`) with the same thresholds | Wyscout |
+| [Pitch zones](docs/methodik.en.md#pitch-zones) | 3 thirds × 5 channels (wings, half-spaces, centre) | positional play theory |
+| [PPDA](docs/methodik.en.md#ppda-passes-per-defensive-action) | opponent passes ÷ own defensive actions, both in the front 60% of the pitch; season value as sum ÷ sum; lower = more pressing | Trainor (StatsBomb), Wyscout |
+| [Pressures / counterpressing](docs/methodik.en.md#pressures-and-counterpressing) | closing down the opponent in possession; counterpressing = within 5 s of losing the ball | StatsBomb |
+| [Ball recovery / high turnover](docs/methodik.en.md#ball-recovery-and-high-turnover) | own open-play possession after opponent possession; high turnover = at most 40 m from the opponent's goal | Opta / The Analyst |
+| [xG / npxG](docs/methodik.en.md#xg-and-npxg) | probability of a shot becoming a goal from the StatsBomb model; npxG excludes penalties | StatsBomb |
+| [xA](docs/methodik.en.md#xa-expected-assists) | sum of the xG of shots that come directly from the player's pass | StatsBomb data |
+| [Team comparison](docs/methodik.en.md#team-comparison) | the same metrics for both sides; pressing per 100 opponent passes (possession-adjusted) | StatsBomb |
+| [Points value of a goal](docs/methodik.en.md#game-state-and-points-value) | points after the goal − points before, as if the match ended at that moment | own definition |
+| [Per-90 values](docs/methodik.en.md#per-90-profiles) | season total ÷ minutes played × 90, only from 900 minutes; minutes per half incl. stoppage time | – |
 
 ## Limitations of the analysis
 
@@ -385,7 +385,7 @@ The graphics are produced in German (`docs/`) and English (`docs/en/`); the lang
 etl.py            pipeline entry point
 analyse/          modules (config, extract, transform, dq, kennzahlen, grafiken, load)
 tests/            unit tests for every metric and every DQ rule
-docs/             methodology and metrics (methodik.md, German) and generated graphics
+docs/             methodology and metrics (methodik.md, English: methodik.en.md) and generated graphics
                   for the German README (spielberichte/: three examples)
 docs/en/          the same graphics in English for this README
 output/           results as CSV/SQLite and all 34 match reports (not versioned)

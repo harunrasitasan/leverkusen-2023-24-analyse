@@ -1,3 +1,5 @@
+**Deutsch** · [English](methodik.en.md)
+
 # Methodik und Kennzahlen
 
 Ausführliche Fassung zum [README](../README.md) des Projekts *Bayer Leverkusen 2023/24 – Analyse
@@ -105,7 +107,7 @@ Angriffsdrittel (≥ 80). Kanäle an den Strafraum- und Torraumlinien: Flügel (
 Strafraums), **Halbräume** (zwischen Strafraum- und Torraumlinie) und Zentrum (Breite des
 Torraums). Die Halbräume stammen aus der Positionsspiel-Lehre: Ein Spieler dort hat zugleich
 Pass- und Schusswinkel und ist schwerer zu verteidigen als am Flügel. Zonen werden nach dem
-**Startpunkt** der Aktion gezählt.
+**Startpunkt** der Aktion gezählt. Links und rechts gelten aus Leverkusens Angriffsrichtung.
 
 ### Passnetzwerk
 
@@ -134,7 +136,8 @@ derselben Zone**, den vorderen 60 % des Feldes aus Sicht des pressenden Teams.
 - **Lesart:** Wie viele Pässe lässt ein Team den Gegner spielen, bevor es eingreift?
   **Niedriger = intensiveres Pressing.**
 - **Saisonwert = Summe der Pässe ÷ Summe der Aktionen**, nicht Mittelwert der Spielwerte –
-  sonst würden Spiele mit wenigen Aktionen überbewertet.
+  sonst würden Spiele mit wenigen Aktionen überbewertet. Im einzelnen Spiel kann der Wert hochschießen,
+  wenn ein Team kaum Defensivaktionen weit vorne hatte (kleiner Nenner).
 - **Koordinaten:** StatsBomb speichert jedes Event aus Sicht des ausführenden Teams. Gegnerpässe
   bei x < 72 und eigene Aktionen bei x ≥ 48 beschreiben deshalb dieselbe Fläche.
 - **Grenzen:** PPDA hängt vom Ballbesitz des Gegners und vom Spielstand ab; Pressures ohne
