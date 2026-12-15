@@ -65,7 +65,9 @@ Commits als Co-Autor.
   (heute 136, ohne Netzwerkzugriff). Erst nach meiner Prüfung wurde committet.
 - **Prüfen statt glauben:** Die Datenqualitätsprüfung fand fehlerhafte Spielminuten
   nach Platzverweisen in den StatsBomb-Rohdaten; sie werden korrigiert und gemeldet.
-  Die Tableau-Dashboards habe ich gebaut und gegen die Pipeline-Werte abgeglichen.
+- **Tableau-Dashboards eigenständig gebaut:** Die beiden interaktiven Dashboards
+  (Spielerprofile, Spielübersicht) habe ich selbst in Tableau Public entworfen und
+  ihre Werte gegen die Pipeline abgeglichen.
 
 ## Ergebnisse I – Spielaufbau
 
