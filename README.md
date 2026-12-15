@@ -48,6 +48,13 @@ Spielfeld; High Turnovers (≤ 40 m vor dem gegnerischen Tor) sind rot markiert.
 Spiel filtert das Spielfeld auf dieses Spiel. Grundlage sind die Tabellen `spieluebersicht` und
 `ballgewinne`, verknüpft über `match_id`.
 
+**[Pressing & Gegnervergleich auf Tableau Public](https://public.tableau.com/app/profile/harun.rasit.asan7349/viz/BayerLeverkusen202324PressingGegnervergleich/PressingGegnervergleich)**
+
+Oben links, in wie vielen der 34 Spiele Leverkusen bei 11 Kennzahlen besser war als der Gegner;
+oben rechts eine Heatmap der Pressures nach Drittel und Kanal; unten die PPDA je Spiel für
+Leverkusen und die Gegner. Grundlage sind die Tabellen `vergleich_saison`, `vergleich_spiele`
+(verknüpft mit `spiele` über `match_id`) und `zonen`.
+
 ## Fragestellungen
 
 1. **Spielaufbau:** Wie hat Leverkusen den Ball nach vorne gebracht?
@@ -67,8 +74,8 @@ Commits als Co-Autor.
   (heute 144, ohne Netzwerkzugriff). Erst nach meiner Prüfung wurde committet.
 - **Prüfen statt glauben:** Die Datenqualitätsprüfung fand fehlerhafte Spielminuten
   nach Platzverweisen in den StatsBomb-Rohdaten; sie werden korrigiert und gemeldet.
-- **Tableau-Dashboards eigenständig gebaut:** Die beiden interaktiven Dashboards
-  (Spielerprofile, Spielübersicht) habe ich selbst in Tableau Public entworfen und
+- **Tableau-Dashboards eigenständig gebaut:** Die drei interaktiven Dashboards
+  (Spielerprofile, Spielübersicht, Pressing & Gegnervergleich) habe ich selbst in Tableau Public entworfen und
   ihre Werte gegen die Pipeline abgeglichen.
 
 ## Ergebnisse I – Spielaufbau
@@ -355,7 +362,7 @@ neu geschrieben, damit sie immer zum Code passen.
 **Verknüpfung:** über `match_id` (Spiel) und `player_id` (Spieler). Koordinaten in
 StatsBomb-Yards (120 × 80), Leverkusen spielt immer von links nach rechts.
 **Tableau:** Die CSV-Dateien sind die Datenquelle für Dashboards in Tableau Public
-(Verknüpfung über `match_id` und `player_id`); beide sind oben unter *Interaktive Dashboards*
+(Verknüpfung über `match_id` und `player_id`); alle drei sind oben unter *Interaktive Dashboards*
 verlinkt.
 **PPDA nie mitteln:** Den Saisonwert bildet man als `SUM(gegnerpaesse_zone) /
 SUM(defensivaktionen_zone)` – genauso wie die Pipeline (13,79).

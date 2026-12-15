@@ -50,6 +50,13 @@ recoveries on the pitch, with high turnovers (≤ 40 m from the opponent's goal)
 Clicking a match filters the pitch to that match. Based on the `spieluebersicht` and
 `ballgewinne` tables, joined on `match_id`.
 
+**[Pressing & opponent comparison on Tableau Public](https://public.tableau.com/app/profile/harun.rasit.asan7349/viz/BayerLeverkusen202324PressingGegnervergleich/PressingGegnervergleich)**
+
+Top left, in how many of the 34 matches Leverkusen were better than their opponent on each of 11
+metrics; top right, a heatmap of pressures by third and channel; at the bottom, PPDA per match
+for Leverkusen and their opponents. Based on the `vergleich_saison`, `vergleich_spiele` (joined
+with `spiele` on `match_id`) and `zonen` tables.
+
 ## Research questions
 
 1. **Build-up:** How did Leverkusen move the ball forward?
@@ -69,8 +76,8 @@ commits.
   network access). Nothing was committed before I had reviewed it.
 - **Verify instead of trust:** The data quality checks found incorrect minutes played after red
   cards in the StatsBomb raw data; they are corrected and reported.
-- **Tableau dashboards built independently:** I designed both interactive dashboards (player
-  profiles, match overview) myself in Tableau Public and checked their values against the
+- **Tableau dashboards built independently:** I designed all three interactive dashboards
+  (player profiles, match overview, pressing & opponent comparison) myself in Tableau Public and checked their values against the
   pipeline.
 
 ## Results I – Build-up
@@ -356,7 +363,7 @@ match the code. Table and column names are in German.
 **Joins:** via `match_id` (match) and `player_id` (player). Coordinates in StatsBomb yards
 (120 × 80); Leverkusen always play from left to right.
 **Tableau:** The CSV files are the data source for the dashboards in Tableau Public (joined via
-`match_id` and `player_id`); both are linked above under *Interactive dashboards*.
+`match_id` and `player_id`); all three are linked above under *Interactive dashboards*.
 **Never average PPDA:** The season value is computed as `SUM(gegnerpaesse_zone) /
 SUM(defensivaktionen_zone)` – exactly as the pipeline does (13.79).
 
