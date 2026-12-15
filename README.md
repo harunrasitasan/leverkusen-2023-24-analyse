@@ -29,13 +29,22 @@ Datenanalyse der Bundesliga-Saison 2023/24 von Bayer 04 Leverkusen (28 Siege, 6 
    gewann Leverkusen trotzdem. Umgekehrt blieben klare xG-Vorsprünge ohne Sieg, am deutlichsten
    beim 0:0 gegen Gladbach (2,56 zu 0,18 xG).
 
-## Interaktives Dashboard
+## Interaktive Dashboards
 
 **[Spielerprofile auf Tableau Public](https://public.tableau.com/app/profile/harun.rasit.asan7349/viz/Leverkusen2023-24Spielerprofile/Spielerprofile)**
 
 Links die Torgefahr jedes Spielers (npxG gegen xA pro 90 Minuten), rechts eine Rangliste für
-sieben Kennzahlen zu Torgefahr, Aufbau und Pressing. Ein Klick auf einen Spieler hebt ihn in
-beiden Ansichten hervor. Grundlage ist die Tabelle `spielerprofile` (Feldspieler ab 900 Minuten).
+sieben Kennzahlen zu Torgefahr, Aufbau und Pressing. Darunter eine Profil-Matrix mit denselben
+sieben Kennzahlen pro 90, jede Spalte mit eigener Farbskala. Ein Klick auf einen Spieler hebt
+ihn in allen Ansichten hervor. Grundlage ist die Tabelle `spielerprofile` (Feldspieler ab
+900 Minuten).
+
+**[Spielübersicht auf Tableau Public](https://public.tableau.com/app/profile/harun.rasit.asan7349/viz/BayerLeverkusen202324Spielbersicht/Spielbersicht)**
+
+Oben die xG-Differenz aller 34 Spiele mit Ergebnis, unten Leverkusens Ballgewinne auf dem
+Spielfeld; High Turnovers (≤ 40 m vor dem gegnerischen Tor) sind rot markiert. Ein Klick auf ein
+Spiel filtert das Spielfeld auf dieses Spiel. Grundlage sind die Tabellen `spieluebersicht` und
+`ballgewinne`, verknüpft über `match_id`.
 
 ## Fragestellungen
 
@@ -556,7 +565,7 @@ neu geschrieben, damit sie immer zum Code passen.
 **Verknüpfung:** über `match_id` (Spiel) und `player_id` (Spieler). Koordinaten in
 StatsBomb-Yards (120 × 80), Leverkusen spielt immer von links nach rechts.
 **Tableau:** Die CSV-Dateien sind die Datenquelle für Dashboards in Tableau Public
-(Verknüpfung über `match_id` und `player_id`); das erste ist oben unter *Interaktives Dashboard*
+(Verknüpfung über `match_id` und `player_id`); beide sind oben unter *Interaktive Dashboards*
 verlinkt.
 **PPDA nie mitteln:** Den Saisonwert bildet man als `SUM(gegnerpaesse_zone) /
 SUM(defensivaktionen_zone)` – genauso wie die Pipeline (13,79).
