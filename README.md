@@ -1,3 +1,5 @@
+**Deutsch** · [English](README.en.md)
+
 # Bayer Leverkusen 2023/24 – Analyse einer ungeschlagenen Meistersaison
 
 Datenanalyse der Bundesliga-Saison 2023/24 von Bayer 04 Leverkusen (28 Siege, 6 Unentschieden,
@@ -62,7 +64,7 @@ Commits als Co-Autor.
   geprüft, mit Quellen abgeglichen und teils korrigiert (z. B. PPDA: gleiche
   60-%-Zone für Pässe und Defensivaktionen; progressive Pässe nur aus dem Spiel).
 - **In kleinen Schritten mit Tests:** 14 Etappen, nach jeder liefen die Tests
-  (heute 136, ohne Netzwerkzugriff). Erst nach meiner Prüfung wurde committet.
+  (heute 144, ohne Netzwerkzugriff). Erst nach meiner Prüfung wurde committet.
 - **Prüfen statt glauben:** Die Datenqualitätsprüfung fand fehlerhafte Spielminuten
   nach Platzverweisen in den StatsBomb-Rohdaten; sie werden korrigiert und gemeldet.
 - **Tableau-Dashboards eigenständig gebaut:** Die beiden interaktiven Dashboards
@@ -367,6 +369,9 @@ python3.13 -m venv .venv         # setzt Python 3.13 voraus
 .venv/bin/python -m pytest       # Unit-Tests, ohne Netzwerk
 ```
 
+Die Grafiken entstehen auf Deutsch (`docs/`) und auf Englisch (`docs/en/`); die Sprachen
+stehen in `analyse/config.py` (`GRAFIK_SPRACHEN`).
+
 ## Projektstruktur
 
 ```
@@ -375,6 +380,7 @@ analyse/          Module (config, extract, transform, dq, kennzahlen, grafiken, 
 tests/            Unit-Tests für jede Kennzahl und jede DQ-Regel
 docs/             Methodik und Kennzahlen (methodik.md) und erzeugte Grafiken
                   für dieses README (spielberichte/: drei Beispiele)
+docs/en/          dieselben Grafiken auf Englisch für README.en.md
 output/           Ergebnisse als CSV/SQLite und alle 34 Spielberichte (nicht versioniert)
 data/cache/       zwischengespeicherte StatsBomb-Daten (nicht versioniert)
 ```

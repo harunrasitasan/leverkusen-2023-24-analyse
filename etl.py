@@ -8,8 +8,15 @@ import matplotlib.pyplot as plt
 from analyse import config, dq, extract, grafiken, kennzahlen, load, transform
 
 
+GRAFIK_DATEIEN = ("progressive_paesse.png", "passnetzwerk.png", "ballfuehrungen_zonen.png",
+                  "ppda_verlauf.png", "pressures_zonen.png", "ballgewinne_zonen.png",
+                  "xg_xa.png", "spielerprofile.png", "vergleich_gegner.png",
+                  "tore_spielphasen.png", "spielstand.png", "spieluebersicht.png")
+
+
 def spielberichte_erstellen(daten: dict, uebersicht, vergleich_spiele) -> int:
-    """Spielbericht für jedes Spiel nach output/spielberichte/, Beispiele zusätzlich nach docs/."""
+    """Spielbericht für jedes Spiel nach output/spielberichte/ (Deutsch); die Beispiele aus
+    config.SPIELBERICHT_BEISPIELE zusätzlich in jeder Sprache nach docs/ bzw. docs/en/."""
     events, spielminuten = daten["events"], daten["spielminuten"]
     namen = spielminuten.drop_duplicates("player_id").set_index("player_id")["anzeigename"]
     for spiel in uebersicht.itertuples():
@@ -19,17 +26,22 @@ def spielberichte_erstellen(daten: dict, uebersicht, vergleich_spiele) -> int:
                                                  min_starts=1)
         wechsel = events[(events["match_id"] == mid) & (events["team"] == config.TEAM)
                          & (events["type"] == "Substitution")]["minute"]
-        ziele = [config.OUTPUT_DIR / "spielberichte" / f"spieltag_{spiel.spieltag:02d}.png"]
+        datei = f"spieltag_{spiel.spieltag:02d}.png"
+        argumente = (uebersicht.loc[spiel.Index], vergleich_spiele[vergleich_spiele["match_id"] == mid],
+                     kennzahlen.xg_verlauf(events, mid), knoten, kanten, namen,
+                     kennzahlen.spieler_im_spiel(events, spielminuten, mid))
+        bis_minute = int(wechsel.min()) + 1 if len(wechsel) else None
+        fig = grafiken.spielbericht(*argumente, config.OUTPUT_DIR / "spielberichte" / datei,
+                                    bis_minute=bis_minute)
         if spiel.spieltag in config.SPIELBERICHT_BEISPIELE:
-            ziele.append(config.DOCS_DIR / "spielberichte" / f"spieltag_{spiel.spieltag:02d}.png")
-        fig = grafiken.spielbericht(uebersicht.loc[spiel.Index],
-                                    vergleich_spiele[vergleich_spiele["match_id"] == mid],
-                                    kennzahlen.xg_verlauf(events, mid), knoten, kanten, namen,
-                                    kennzahlen.spieler_im_spiel(events, spielminuten, mid), ziele[0],
-                                    bis_minute=int(wechsel.min()) + 1 if len(wechsel) else None)
-        for ziel in ziele[1:]:
+            ziel = config.docs_dir("de") / "spielberichte" / datei
             ziel.parent.mkdir(parents=True, exist_ok=True)
             fig.savefig(ziel, dpi=120, facecolor="white")
+            plt.close(fig)
+            for sprache in config.GRAFIK_SPRACHEN[1:]:
+                with grafiken.in_sprache(sprache):
+                    fig = grafiken.spielbericht(*argumente, config.docs_dir(sprache) / "spielberichte" / datei,
+                                                bis_minute=bis_minute)
         plt.close(fig)
     return len(uebersicht)
 
@@ -117,29 +129,28 @@ def main() -> None:
           f"Team-xG {grafiken.zahl_de(torgefahr['xg'].sum(), 1)}, "
           f"xA {grafiken.zahl_de(torgefahr['xa'].sum(), 1)}")
 
-    # 5. Grafiken
+    # 5. Grafiken – in jeder Sprache aus config.GRAFIK_SPRACHEN (docs/ bzw. docs/en/)
     namen = daten["saisonminuten"].set_index("player_id")["anzeigename"]
-    pfade = [config.DOCS_DIR / n for n in
-             ("progressive_paesse.png", "passnetzwerk.png", "ballfuehrungen_zonen.png",
-              "ppda_verlauf.png", "pressures_zonen.png", "ballgewinne_zonen.png",
-              "xg_xa.png", "spielerprofile.png", "vergleich_gegner.png",
-              "tore_spielphasen.png", "spielstand.png", "spieluebersicht.png")]
-    grafiken.karte_progressive_paesse(progressive, pp_spieler, pfade[0])
-    grafiken.karte_passnetzwerk(knoten, kanten, namen, pfade[1])
-    grafiken.karte_ballfuehrungen_zonen(zonen, pfade[2])
-    grafiken.ppda_verlauf(ppda_team, ppda_gegner, daten["spiele"], pfade[3])
-    grafiken.karte_pressures_zonen(pressures, pfade[4])
-    grafiken.karte_ballgewinne_zonen(daten["ballgewinne_zonen"], gewinn_kz, pfade[5])
-    grafiken.xg_xa_streuung(profile, pfade[6])
-    grafiken.profil_tabelle(profile, pfade[7])
-    grafiken.vergleich_gegner(vergleich, pfade[8])
-    grafiken.tore_nach_phase(phasen, schluss, pfade[9])
-    grafiken.spielstand_tabelle(stand, pfade[10])
-    grafiken.spieluebersicht_grafik(uebersicht, pfade[11])
-    plt.close("all")
+    for sprache in config.GRAFIK_SPRACHEN:
+        pfade = [config.docs_dir(sprache) / n for n in GRAFIK_DATEIEN]
+        with grafiken.in_sprache(sprache):
+            grafiken.karte_progressive_paesse(progressive, pp_spieler, pfade[0])
+            grafiken.karte_passnetzwerk(knoten, kanten, namen, pfade[1])
+            grafiken.karte_ballfuehrungen_zonen(zonen, pfade[2])
+            grafiken.ppda_verlauf(ppda_team, ppda_gegner, daten["spiele"], pfade[3])
+            grafiken.karte_pressures_zonen(pressures, pfade[4])
+            grafiken.karte_ballgewinne_zonen(daten["ballgewinne_zonen"], gewinn_kz, pfade[5])
+            grafiken.xg_xa_streuung(profile, pfade[6])
+            grafiken.profil_tabelle(profile, pfade[7])
+            grafiken.vergleich_gegner(vergleich, pfade[8])
+            grafiken.tore_nach_phase(phasen, schluss, pfade[9])
+            grafiken.spielstand_tabelle(stand, pfade[10])
+            grafiken.spieluebersicht_grafik(uebersicht, pfade[11])
+        plt.close("all")
     berichte = spielberichte_erstellen(daten, uebersicht, vergleich_spiele)
-    print(f"  5. Grafiken: {len(pfade)} Dateien und {len(config.SPIELBERICHT_BEISPIELE)} "
-          f"Spielberichte in docs/, {berichte} Spielberichte in output/spielberichte/")
+    print(f"  5. Grafiken: je {len(GRAFIK_DATEIEN)} Dateien und {len(config.SPIELBERICHT_BEISPIELE)} "
+          f"Spielberichte in {', '.join(str(config.docs_dir(s).relative_to(config.PROJEKT_DIR)) + '/' for s in config.GRAFIK_SPRACHEN)}, "
+          f"{berichte} Spielberichte in output/spielberichte/")
 
     # 6. Load
     zeilen = load.speichere(load.exporttabellen(daten))

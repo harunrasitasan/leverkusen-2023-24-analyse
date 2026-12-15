@@ -1,8 +1,10 @@
-"""Tests für grafiken.py: Datei wird erzeugt, Quelle steht drauf, Zahlenformat ist deutsch."""
+"""Tests für grafiken.py: Datei wird erzeugt, Quelle steht drauf, Zahlenformat ist deutsch;
+englische Fassung (docs/en/) mit englischen Fachbegriffen und englischem Zahlenformat."""
 
 import pandas as pd
+import pytest
 
-from analyse import config, grafiken
+from analyse import config, grafiken, kennzahlen
 
 
 def test_zahl_de():
@@ -176,7 +178,7 @@ def test_spieluebersicht_grafik(tmp_path):
     assert "1-mal mit weniger xG" in " ".join(t.get_text() for t in fig.texts)
 
 
-def test_spielbericht(tmp_path):
+def _spielbericht_daten():
     spiel = _uebersicht().iloc[0]
     werte = pd.DataFrame({"seite": ["team", "gegner"], "team_name": [config.TEAM, "Bayern Munich"],
                           **{s: [1.0, 2.0] for s, _, _ in grafiken.SPIELBERICHT_KENNZAHLEN}})
@@ -192,9 +194,109 @@ def test_spielbericht(tmp_path):
     spieler = pd.DataFrame({"anzeigename": ["Josip Stanišić"], "minuten": [98], "schuesse": [1],
                             "tore": [1], "xg": [0.4], "xa": [0.0], "progressive_aktionen": [4],
                             "pressures": [26]})
-    fig = grafiken.spielbericht(spiel, werte, verlauf, knoten, kanten, namen, spieler, tmp_path / "b.png")
+    return spiel, werte, verlauf, knoten, kanten, namen, spieler
+
+
+def _alle_texte(fig):
+    return " ".join(t.get_text() for ax in fig.axes for t in ax.texts) + \
+        " ".join(t.get_text() for t in fig.texts)
+
+
+def test_spielbericht(tmp_path):
+    fig = grafiken.spielbericht(*_spielbericht_daten(), tmp_path / "b.png")
     assert (tmp_path / "b.png").exists() and _quelle_auf(fig)
     alle = " ".join(t.get_text() for ax in fig.axes for t in ax.texts) + \
         " ".join(t.get_text() for t in fig.texts)
     assert "Bayer Leverkusen 3:0 Bayern München" in alle and "19.08.2023" in alle
     assert "Leverkusen 1,03 xG" in alle and "Stanišić 18." in alle
+
+
+# --- Englische Fassung -----------------------------------------------------------------
+
+def test_sprache_standard_deutsch_und_kontext_setzt_zurueck():
+    assert grafiken.aktive_sprache() == "de"
+    with grafiken.in_sprache("en"):
+        assert grafiken.aktive_sprache() == "en"
+        assert grafiken.tx("Tore", "Goals") == "Goals"
+    assert grafiken.aktive_sprache() == "de"
+    assert grafiken.tx("Tore", "Goals") == "Tore"
+
+
+def test_unbekannte_sprache_abgelehnt():
+    with pytest.raises(ValueError):
+        grafiken.setze_sprache("fr")
+    with pytest.raises(ValueError):
+        config.docs_dir("fr")
+
+
+def test_docs_dir_je_sprache():
+    assert config.docs_dir("de") == config.DOCS_DIR
+    assert config.docs_dir("en") == config.DOCS_DIR / "en"
+    assert set(config.QUELLEN) == set(config.GRAFIK_SPRACHEN)
+
+
+def test_zahlenformat_englisch():
+    with grafiken.in_sprache("en"):
+        assert grafiken.zahl(1234.56, 1) == "1,234.6"
+        assert grafiken.zahl(2262.5) == "2,262"
+        assert grafiken.prozent(63.0) == "63%"
+    assert grafiken.zahl(1234.56, 1) == "1.234,6" and grafiken.prozent(63.0) == "63 %"
+
+
+def test_begriffe_en_vollstaendig():
+    """Jede deutsche Bezeichnung, die aus Daten oder Konstanten in eine Grafik gelangt,
+    hat einen englischen Fachbegriff."""
+    deutsch = (list(config.DRITTEL_NAMEN) + list(config.KANAL_NAMEN) + list(config.SPIELSTAENDE)
+               + [name for name, *_ in kennzahlen.SPIELPHASEN]
+               + [b for _, b, *_ in kennzahlen.VERGLEICH_KENNZAHLEN]
+               + [t for _, t, *_ in grafiken.PROFIL_SPALTEN]
+               + [t for _, t, *_ in grafiken.SPIELSTAND_ZEILEN]
+               + [t for _, t, _ in grafiken.SPIELBERICHT_KENNZAHLEN])
+    fehlend = [b for b in deutsch if b not in grafiken.BEGRIFFE_EN]
+    assert not fehlend, fehlend
+    with grafiken.in_sprache("en"):
+        assert grafiken.begriff("Halbraum links") == "Left half-space"
+        assert grafiken.begriff("High Turnovers") == "High turnovers"
+        assert grafiken.begriff("Progressive Ballführungen") == "Progressive carries"
+        assert grafiken.begriff("90.+") == "90+"
+
+
+def _quelle_en_auf(fig):
+    return any(config.QUELLEN["en"] in t.get_text() for t in fig.texts)
+
+
+def test_vergleich_gegner_englisch(tmp_path):
+    saison = pd.DataFrame({
+        "kennzahl": ["passanteil", "ppda", "high_turnovers"],
+        "bezeichnung": ["Passanteil (Ballbesitz)", "PPDA (niedriger = mehr Pressing)", "High Turnovers"],
+        "team": [0.627, 13.8, 1234.5], "gegner": [0.373, 17.5, 1.0],
+        "hoeher_besser": [True, False, True], "spiele_besser": [28, 23, 21], "spiele": 34})
+    with grafiken.in_sprache("en"):
+        fig = grafiken.vergleich_gegner(saison, tmp_path / "v.png")
+    assert (tmp_path / "v.png").exists() and _quelle_en_auf(fig) and not _quelle_auf(fig)
+    texte = [t.get_text() for t in fig.axes[0].texts]
+    assert {"63%", "37%", "13.8", "17.5", "1,234.5", "23 of 34"} <= set(texte)
+    assert {"Pass share (possession)", "PPDA (lower = more pressing)", "High turnovers"} <= set(texte)
+    assert "season comparison" in _alle_texte(fig)
+
+
+def test_spielstand_tabelle_englisch(tmp_path):
+    stand = pd.DataFrame({"spielstand": ["Führung", "Unentschieden", "Rückstand"],
+                          "minuten": [1700.0, 1300.0, 300.0], "anteil_minuten": [0.52, 0.39, 0.09],
+                          **{s: [1.0, 2.0, 3.0] for s, *_ in grafiken.SPIELSTAND_ZEILEN},
+                          "tore": [44, 35, 10], "gegentore": [14, 9, 1]})
+    with grafiken.in_sprache("en"):
+        fig = grafiken.spielstand_tabelle(stand, tmp_path / "s.png")
+    assert _quelle_en_auf(fig)
+    texte = [t.get_text() for t in fig.axes[0].texts]
+    assert {"Leading", "Level", "Trailing", "1,700 mins (52%)", "Scored : conceded"} <= set(texte)
+
+
+def test_spielbericht_englisch(tmp_path):
+    with grafiken.in_sprache("en"):
+        fig = grafiken.spielbericht(*_spielbericht_daten(), tmp_path / "b.png")
+    alle = _alle_texte(fig)
+    assert _quelle_en_auf(fig)
+    assert "Bayer Leverkusen 3:0 Bayern Munich" in alle and "19 Aug 2023" in alle
+    assert "Matchday 1" in alle and "Leverkusen 1.03 xG" in alle and "Stanišić 18'" in alle
+    assert "Spieltag" not in alle and "Tore" not in alle

@@ -13,12 +13,25 @@ TEAM = "Bayer Leverkusen"
 ERWARTETE_SPIELE = 34   # komplette Ligasaison
 QUELLE = "Daten: StatsBomb Open Data"  # Pflicht-Hinweis auf jeder Grafik
 
+# --- Sprache der Grafiken ------------------------------------------------------
+# Die Grafiken entstehen auf Deutsch (docs/) und auf Englisch (docs/en/) für README.en.md.
+GRAFIK_SPRACHEN = ("de", "en")
+QUELLEN = {"de": QUELLE, "en": "Data: StatsBomb Open Data"}
+
 # --- Pfade -------------------------------------------------------------------
 PROJEKT_DIR = Path(__file__).resolve().parent.parent
 CACHE_DIR = PROJEKT_DIR / "data" / "cache"
 OUTPUT_DIR = PROJEKT_DIR / "output"
 DOCS_DIR = PROJEKT_DIR / "docs"
 SQLITE_PFAD = OUTPUT_DIR / "leverkusen_2023_24.sqlite"
+
+
+def docs_dir(sprache: str = "de") -> Path:
+    """Zielordner der README-Grafiken: docs/ für Deutsch, docs/<sprache>/ für andere Sprachen."""
+    if sprache not in GRAFIK_SPRACHEN:
+        raise ValueError(f"Unbekannte Sprache: {sprache}")
+    return DOCS_DIR if sprache == "de" else DOCS_DIR / sprache
+
 
 # --- Spielfeld (StatsBomb-Koordinatensystem) ---------------------------------
 # StatsBomb misst in Yards: x = 0..120 (Länge), y = 0..80 (Breite).
