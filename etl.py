@@ -11,7 +11,7 @@ from analyse import config, dq, extract, grafiken, kennzahlen, load, transform
 GRAFIK_DATEIEN = ("progressive_paesse.png", "passnetzwerk.png", "ballfuehrungen_zonen.png",
                   "ppda_verlauf.png", "pressures_zonen.png", "ballgewinne_zonen.png",
                   "xg_xa.png", "spielerprofile.png", "vergleich_gegner.png",
-                  "tore_spielphasen.png", "spielstand.png", "spieluebersicht.png")
+                  "tore_spielphasen.png", "spielstand.png", "spieluebersicht.png", "titelbild.png")
 
 
 def spielberichte_erstellen(daten: dict, uebersicht, vergleich_spiele) -> int:
@@ -147,6 +147,7 @@ def main() -> None:
             grafiken.tore_nach_phase(phasen, schluss, pfade[9])
             grafiken.spielstand_tabelle(stand, pfade[10])
             grafiken.spieluebersicht_grafik(uebersicht, pfade[11])
+            grafiken.titelbild(uebersicht, pfade[12])
         plt.close("all")
     berichte = spielberichte_erstellen(daten, uebersicht, vergleich_spiele)
     print(f"  5. Grafiken: je {len(GRAFIK_DATEIEN)} Dateien und {len(config.SPIELBERICHT_BEISPIELE)} "

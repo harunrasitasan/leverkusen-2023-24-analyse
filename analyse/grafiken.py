@@ -983,3 +983,79 @@ def spielbericht(spiel: pd.Series, werte: pd.DataFrame, verlauf: pd.DataFrame,
     pfad.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(pfad, dpi=120, facecolor="white")
     return fig
+
+
+# --- Titelbild -------------------------------------------------------------------------
+
+def _kaufmaennisch(wert: float, stellen: int = 1) -> float:
+    """Kaufmännisch runden (0,05 → 0,1), unabhängig von Gleitkomma-Resten."""
+    from decimal import ROUND_HALF_UP, Decimal
+    return float(Decimal(str(round(wert, 2))).quantize(Decimal(1).scaleb(-stellen), ROUND_HALF_UP))
+
+
+def titelbild(uebersicht: pd.DataFrame, pfad: Path) -> plt.Figure:
+    """Titelbild für das README: Saisonbilanz als Kennzahlen-Kacheln plus xG-Differenz je Spiel.
+
+    Balken = xG Leverkusen − xG Gegner (inkl. Elfmeter, wie in der Spielübersicht), Farbe =
+    Ergebnis (rot Sieg, grau Remis). Bilanz und Tore werden aus den Spielen gezählt.
+    """
+    siege = int((uebersicht["tore"] > uebersicht["gegentore"]).sum())
+    remis = int((uebersicht["tore"] == uebersicht["gegentore"]).sum())
+    niederlagen = int((uebersicht["tore"] < uebersicht["gegentore"]).sum())
+    tore, gegentore = int(uebersicht["tore"].sum()), int(uebersicht["gegentore"].sum())
+    # Summe auf 2 Stellen runden, bevor auf 1 Stelle gerundet wird: Die Spielwerte sind schon
+    # zweistellig gerundet, und 72,65 wäre als Gleitkommazahl 72,6499… → fälschlich „72,6“.
+    xg = _kaufmaennisch(uebersicht["xg"].sum())
+    xg_gegner = _kaufmaennisch(uebersicht["xg_gegner"].sum())
+    n = len(uebersicht)
+
+    fig = plt.figure(figsize=(12, 6.2))
+    fig.text(0.04, 0.94, tx("Bayer 04 Leverkusen 2023/24 – ungeschlagen Meister",
+                            "Bayer 04 Leverkusen 2023/24 – unbeaten champions"),
+             fontsize=20, color=TEXT, fontweight="bold", ha="left", va="top")
+    fig.text(0.04, 0.875, tx(f"Bundesliga, alle {n} Spiele · Analyse mit Python und StatsBomb-Eventdaten",
+                             f"Bundesliga, all {n} matches · analysis with Python and StatsBomb event data"),
+             fontsize=11.5, color=TEXT_GRAU, ha="left", va="top")
+
+    kacheln = [
+        (f"{siege} · {remis} · {niederlagen}", tx("Siege · Remis · Niederlagen", "wins · draws · defeats")),
+        (f"{tore}:{gegentore}", tx("Tore", "goals")),
+        (f"{zahl(xg, 1)} : {zahl(xg_gegner, 1)}", tx("xG Leverkusen : Gegner", "xG Leverkusen : opponents")),
+        (("+" if xg > xg_gegner else "") + zahl((xg - xg_gegner) / n, 2),
+         tx("xG-Differenz je Spiel", "xG difference per match")),
+    ]
+    for i, (wert, text) in enumerate(kacheln):
+        x = 0.04 + i * 0.235
+        fig.text(x, 0.79, wert, fontsize=26, color=FARBE_TEAM if i == 0 else TEXT,
+                 fontweight="bold", ha="left", va="top")
+        fig.text(x, 0.685, text, fontsize=10.5, color=TEXT_GRAU, ha="left", va="top")
+
+    ax = fig.add_axes([0.06, 0.13, 0.9, 0.42])
+    farben = [FARBE_TEAM if t > g else FARBE_GEGNER
+              for t, g in zip(uebersicht["tore"], uebersicht["gegentore"])]
+    ax.bar(uebersicht["spieltag"], uebersicht["xg_differenz"], width=0.7, color=farben,
+           edgecolor="white", linewidth=1)
+    ax.axhline(0, color=TEXT_GRAU, lw=0.8)
+    ax.set_xlim(0.3, n + 0.7)
+    ax.set_xticks(uebersicht["spieltag"])
+    ax.tick_params(axis="x", colors=TEXT_GRAU, labelsize=8.5, length=0)
+    ax.tick_params(axis="y", colors=TEXT_GRAU, labelsize=9, length=0)
+    ax.yaxis.set_major_formatter(lambda v, _: ("+" if v > 0 else "") + zahl(v, 0))
+    ax.grid(axis="y", color="#e6e6e6", lw=0.8)
+    ax.set_axisbelow(True)
+    for seite in ("top", "right", "left", "bottom"):
+        ax.spines[seite].set_visible(False)
+    ax.set_xlabel(tx("Spieltag", "Matchday"), color=TEXT_GRAU, fontsize=10)
+    ax.set_title(tx("xG-Differenz je Spiel (Leverkusen − Gegner)",
+                    "xG difference per match (Leverkusen − opponent)"),
+                 loc="left", fontsize=11.5, color=TEXT, pad=22)
+    for x, farbe, name in ((0.0, FARBE_TEAM, tx("Sieg", "win")), (0.09, FARBE_GEGNER, tx("Remis", "draw"))):
+        ax.add_artist(matplotlib.lines.Line2D([x + 0.006], [1.035], marker="s", markersize=8, color=farbe,
+                                              transform=ax.transAxes, clip_on=False))
+        ax.text(x + 0.018, 1.035, name, fontsize=10, color=TEXT, ha="left", va="center",
+                transform=ax.transAxes)
+
+    _fusszeile(fig, tx("xG-Modell: StatsBomb, inkl. Elfmeter", "xG model: StatsBomb, incl. penalties"))
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(pfad, dpi=150, facecolor="white")
+    return fig

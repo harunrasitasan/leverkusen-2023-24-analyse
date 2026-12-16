@@ -64,6 +64,10 @@ data/cache/         Zwischengespeicherte StatsBomb-Daten (in .gitignore)
 14. Tableau Public: Dashboards „Spielerprofile“, „Spielübersicht“ und „Pressing & Gegnervergleich“
     (Werte gegen die Pipeline geprüft, im README verlinkt); dazu englische Fassung
     (README.en.md, docs/methodik.en.md, Grafiken in docs/en/)
+15. Kritische Überarbeitung: Pressing-Aussage präzisiert (PPDA ohne Ligamaßstab),
+    Ballgewinne ohne Torwartaktionen, xG/npxG-Unterschied erklärt, Kernaussagen auf 5
+    gekürzt, Titelbild aus der Pipeline (docs/titelbild.png, docs/en/titelbild.png),
+    Datenstand mit StatsBomb-Commit im README
 
 ## Arbeitsregeln
 - **Nach jeder freigegebenen Etappe ein Commit** mit klarer deutscher Commit-Nachricht.

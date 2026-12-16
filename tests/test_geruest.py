@@ -66,7 +66,7 @@ def test_etl_laeuft(capsys, monkeypatch):
     for name in ("karte_progressive_paesse", "karte_passnetzwerk", "karte_ballfuehrungen_zonen",
                  "ppda_verlauf", "karte_pressures_zonen", "karte_ballgewinne_zonen",
                  "xg_xa_streuung", "profil_tabelle", "vergleich_gegner",
-                 "tore_nach_phase", "spielstand_tabelle", "spieluebersicht_grafik"):
+                 "tore_nach_phase", "spielstand_tabelle", "spieluebersicht_grafik", "titelbild"):
         monkeypatch.setattr(etl.grafiken, name, lambda *a: None)
 
     monkeypatch.setattr(etl.load, "exporttabellen", lambda d: {"spiele": leer})

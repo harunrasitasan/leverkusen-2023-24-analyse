@@ -2,37 +2,37 @@
 
 # Bayer Leverkusen 2023/24 – Analyse einer ungeschlagenen Meistersaison
 
+![Saisonbilanz und xG-Differenz je Spiel](docs/titelbild.png)
+
 Datenanalyse der Bundesliga-Saison 2023/24 von Bayer 04 Leverkusen (28 Siege, 6 Unentschieden,
 0 Niederlagen) mit den frei verfügbaren **StatsBomb Open Data**.
 
 > **Datenquelle:** [StatsBomb Open Data](https://github.com/statsbomb/open-data) –
 > Bundesliga 2023/24 (`competition_id = 9`, `season_id = 281`, 34 Spiele).
 > Alle Grafiken tragen den Hinweis „Daten: StatsBomb Open Data“.
+> **Datenstand:** StatsBomb Open Data, Stand Mai 2026 – abgerufen am 13.12.2026
+> (Repository-Stand [`4b73468`](https://github.com/statsbomb/open-data/commit/4b73468fc5b0f1950f9f66fada70ad3a4f9327cb)).
+> Zuletzt geändert wurden die verwendeten Dateien im Mai 2026 (Spielliste, `b0bc9f2`);
+> Events und Aufstellungen sind seit Mai 2024 unverändert (`5338629`).
 
 ## Kernaussagen
 
-1. **Aufbau über viele Stationen, asymmetrisch:** Progressive Pässe kommen aus der Innenverteidigung
-   (Tapsoba), von den Sechsern (Xhaka) und aus dem Halbraum (Wirtz). Links spielt Grimaldo den Ball
-   nach vorne, rechts trägt Frimpong ihn – 35 % aller progressiven Ballführungen laufen über rechts.
-2. **Xhaka ist die Schaltzentrale:** Er ist an den vier stärksten Passverbindungen der Saison beteiligt.
-3. **Kontrolle über Ballbesitz, relativ intensiveres Pressing:** Leverkusen spielt 63 % der Pässe.
-   Absolut pressten die Gegner mehr; bezogen auf die gegnerischen Pässe presst Leverkusen
-   intensiver (PPDA 13,8 zu 17,5). 23 % der Pressures sind Gegenpressing, aber nur 26 % der
-   Ballgewinne von Feldspielern liegen in der gegnerischen Hälfte. Gelingt der Ballgewinn hoch, endet
-   er in 41 % der Fälle mit einem Schuss.
+1. **Aufbau über viele Stationen, Xhaka als Schaltzentrale:** Progressive Pässe kommen von
+   Tapsoba, Xhaka und Wirtz. Links spielt Grimaldo den Ball nach vorne, rechts trägt Frimpong ihn
+   (35 % aller progressiven Ballführungen). Xhaka ist an den vier stärksten Passverbindungen
+   beteiligt.
+2. **Überlegen gegen die eigenen Gegner:** Bei allen 11 Vergleichskennzahlen vorn, bei jeder in
+   mindestens 21 von 34 Spielen. Leverkusen spielt 63 % der Pässe. Absolut pressten die Gegner
+   mehr; bezogen auf die gegnerischen Pässe presst Leverkusen intensiver (PPDA 13,8 zu 17,5) und
+   gewinnt doppelt so viele Bälle.
+3. **Ballgewinne meist tief, hoch aber gefährlich:** Nur 26 % der Ballgewinne von Feldspielern
+   liegen in der gegnerischen Hälfte. Gelingt der Ballgewinn hoch, endet er in 41 % der Fälle mit
+   einem Schuss.
 4. **Mehr Tore als erwartet:** 78 Tore ohne Elfmeter aus 66,4 npxG. Boniface schafft die meiste
    eigene Torgefahr, Wirtz, Hofmann und Grimaldo die meisten Chancen für andere.
-5. **Überlegen in jedem Bereich:** Gegen die eigenen Gegner liegt Leverkusen bei allen elf
-   Vergleichskennzahlen vorn – bei npxG in 27 von 34 Spielen. Absolut pressten die Gegner mehr;
-   bereinigt um den Ballbesitz presst Leverkusen intensiver und gewinnt pro 100 Gegnerpässe
-   doppelt so viele Bälle.
-6. **Spät entschieden:** 18 Tore ab der 80. Minute, davon 8 in der Nachspielzeit – ohne ein
-   einziges Gegentor dort. Späte Tore brachten 10 Punkte in 6 Spielen. Lag Leverkusen zurück
-   (nur 9 % der Spielzeit), presste und schoss das Team mehr und drehte 10:1 Tore.
-7. **Nicht jedes Spiel dominiert:** In 5 von 34 Spielen hatte der Gegner mehr xG – drei davon
-   gewann Leverkusen trotzdem. Ohne Elfmeter (npxG) sind es 7, weil Leverkusen in München und
-   Frankfurt nur durch Elfmeter vorn lag. Umgekehrt blieben klare xG-Vorsprünge ohne Sieg, am deutlichsten
-   beim 0:0 gegen Gladbach (2,56 zu 0,18 xG).
+5. **Spät entschieden, nicht jedes Spiel dominiert:** 18 Tore ab der 80. Minute, 8 davon in der
+   Nachspielzeit, ohne ein Gegentor dort. Späte Tore brachten 10 Punkte in 6 Spielen. In 5 von 34
+   Spielen hatte der Gegner mehr xG (ohne Elfmeter: 7).
 
 ## Interaktive Dashboards
 

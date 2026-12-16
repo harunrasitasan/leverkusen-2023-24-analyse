@@ -2,39 +2,36 @@
 
 # Bayer Leverkusen 2023/24 – Analysis of an Unbeaten Title-Winning Season
 
+![Season record and xG difference per match](docs/en/titelbild.png)
+
 Data analysis of Bayer 04 Leverkusen's 2023/24 Bundesliga season (28 wins, 6 draws, 0 defeats)
 using the freely available **StatsBomb Open Data**.
 
 > **Data source:** [StatsBomb Open Data](https://github.com/statsbomb/open-data) –
 > Bundesliga 2023/24 (`competition_id = 9`, `season_id = 281`, 34 matches).
 > Every graphic carries the note "Data: StatsBomb Open Data".
+> **Data version:** StatsBomb Open Data as of May 2026 – downloaded on 13 Dec 2026
+> (repository state [`4b73468`](https://github.com/statsbomb/open-data/commit/4b73468fc5b0f1950f9f66fada70ad3a4f9327cb)).
+> The files used were last changed in May 2026 (match list, `b0bc9f2`); events and lineups
+> have been unchanged since May 2024 (`5338629`).
 
 ## Key findings
 
-1. **Build-up through many players, asymmetric:** Progressive passes come from the centre-backs
-   (Tapsoba), the defensive midfielders (Xhaka) and the half-space (Wirtz). On the left, Grimaldo
-   passes the ball forward; on the right, Frimpong carries it – 35% of all progressive carries go
-   down the right.
-2. **Xhaka is the hub:** He is part of the four strongest passing connections of the season.
-3. **Control through possession, relatively more intense pressing:** Leverkusen play 63% of the
-   passes. In absolute terms the opponents pressed more; relative to the opponents' passes
-   Leverkusen press more intensely (PPDA 13.8 to 17.5). 23% of pressures are counterpressing,
-   but only 26% of outfield players' ball recoveries are in the opponent's half. When the ball is won
-   high up, 41% of those recoveries end in a shot.
+1. **Build-up through many players, Xhaka as the hub:** Progressive passes come from Tapsoba,
+   Xhaka and Wirtz. On the left, Grimaldo passes the ball forward; on the right, Frimpong carries
+   it (35% of all progressive carries). Xhaka is part of the four strongest passing connections.
+2. **Superior to their own opponents:** Ahead on all 11 comparison metrics, on each of them in at
+   least 21 of 34 matches. Leverkusen play 63% of the passes. In absolute terms the opponents
+   pressed more; relative to the opponents' passes Leverkusen press more intensely (PPDA 13.8 to
+   17.5) and win twice as many balls.
+3. **Ball mostly won deep, but dangerous when won high:** Only 26% of outfield players' ball
+   recoveries are in the opponent's half. When the ball is won high up, 41% of those recoveries
+   end in a shot.
 4. **More goals than expected:** 78 non-penalty goals from 66.4 npxG. Boniface creates the most
    goal threat himself; Wirtz, Hofmann and Grimaldo create the most chances for others.
-5. **Superior in every area:** Against their own opponents, Leverkusen lead on all eleven
-   comparison metrics – on npxG in 27 of 34 matches. In absolute terms the opponents pressed
-   more; adjusted for possession, Leverkusen press more intensely and win twice as many balls per
-   100 opponent passes.
-6. **Decided late:** 18 goals from the 80th minute on, 8 of them in stoppage time – without
-   conceding a single goal there. Late goals earned 10 points in 6 matches. When Leverkusen were
-   trailing (only 9% of playing time), the team pressed and shot more and turned it around with a
-   10:1 goal difference.
-7. **Not every match was dominated:** In 5 of 34 matches the opponent had more xG – Leverkusen
-   still won three of them. Without penalties (npxG) it is 7, because in Munich and Frankfurt
-   Leverkusen were only ahead thanks to penalties. Conversely, clear xG leads did not always bring a win, most clearly in
-   the 0:0 against Gladbach (2.56 to 0.18 xG).
+5. **Decided late, but not every match dominated:** 18 goals from the 80th minute on, 8 of them in
+   stoppage time, without conceding there. Late goals earned 10 points in 6 matches. In 5 of 34
+   matches the opponent had more xG (without penalties: 7).
 
 ## Interactive dashboards
 

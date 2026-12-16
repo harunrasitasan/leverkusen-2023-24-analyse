@@ -179,6 +179,20 @@ def test_spieluebersicht_grafik(tmp_path):
     assert "1-mal mit weniger xG" in " ".join(t.get_text() for t in fig.texts)
 
 
+def test_titelbild(tmp_path):
+    fig = grafiken.titelbild(_uebersicht(), tmp_path / "t.png")
+    assert (tmp_path / "t.png").exists() and _quelle_auf(fig)
+    texte = " ".join(t.get_text() for t in fig.texts)
+    # Bilanz und Tore aus den Spielen gezählt: 3:0 Sieg, 1:1 Remis
+    assert "1 · 1 · 0" in texte and "4:1" in texte
+    assert "2,2 : 2,4" in texte and "+-" not in texte      # negative Differenz ohne „+“
+
+
+def test_kaufmaennisch_runden():
+    assert grafiken._kaufmaennisch(72.64999999999999) == 72.7      # Summe der Spielwerte
+    assert grafiken._kaufmaennisch(27.82) == 27.8
+
+
 def _spielbericht_daten():
     spiel = _uebersicht().iloc[0]
     werte = pd.DataFrame({"seite": ["team", "gegner"], "team_name": [config.TEAM, "Bayern Munich"],
