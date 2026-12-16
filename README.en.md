@@ -72,8 +72,8 @@ commits.
 - **Definitions chosen and justified:** For every metric I reviewed proposals, checked them
   against sources and corrected some of them (e.g. PPDA: the same 60% zone for passes and
   defensive actions; progressive passes from open play only).
-- **In small steps with tests:** 14 stages, with the tests run after each one (144 today, no
-  network access). Nothing was committed before I had reviewed it.
+- **In small steps with tests:** 15 stages, with the tests run after each one (more than 150,
+  no network access). Nothing was committed before I had reviewed it.
 - **Verify instead of trust:** The data quality checks found incorrect minutes played after red
   cards in the StatsBomb raw data; they are corrected and reported.
 - **Tableau dashboards built independently:** I designed all three interactive dashboards

@@ -73,8 +73,8 @@ Commits als Co-Autor.
 - **Definitionen ausgewählt und begründet:** Für jede Kennzahl habe ich Vorschläge
   geprüft, mit Quellen abgeglichen und teils korrigiert (z. B. PPDA: gleiche
   60-%-Zone für Pässe und Defensivaktionen; progressive Pässe nur aus dem Spiel).
-- **In kleinen Schritten mit Tests:** 14 Etappen, nach jeder liefen die Tests
-  (heute 144, ohne Netzwerkzugriff). Erst nach meiner Prüfung wurde committet.
+- **In kleinen Schritten mit Tests:** 15 Etappen, nach jeder liefen die Tests
+  (über 150, ohne Netzwerkzugriff). Erst nach meiner Prüfung wurde committet.
 - **Prüfen statt glauben:** Die Datenqualitätsprüfung fand fehlerhafte Spielminuten
   nach Platzverweisen in den StatsBomb-Rohdaten; sie werden korrigiert und gemeldet.
 - **Tableau-Dashboards eigenständig gebaut:** Die drei interaktiven Dashboards
