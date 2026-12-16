@@ -76,6 +76,7 @@ def test_thread_aufbau(tmp_path):
     fig = social.thread_aufbau(aktionen, "Grimaldo", "Frimpong", tmp_path / "a.png")
     _pruefe_bild(fig, tmp_path / "a.png")
     texte = _texte(fig)
+    assert "Grimaldo's progressive passes (red), Frimpong's progressive carries (grey)" in texte
     assert "but only 1 progressive carries" in texte and "but only 1 progressive passes" in texte
     assert [t.get_text() for t in fig.texts if t.get_text() in {"2", "1"}] == ["2", "1"]
 

@@ -1014,7 +1014,7 @@ def titelbild(uebersicht: pd.DataFrame, pfad: Path) -> plt.Figure:
     n = len(uebersicht)
 
     fig = plt.figure(figsize=(12, 6.2))
-    fig.text(0.04, 0.94, tx("Bayer 04 Leverkusen 2023/24 – ungeschlagen Meister",
+    fig.text(0.04, 0.94, tx("Bayer 04 Leverkusen 2023/24 – ungeschlagener Meister",
                             "Bayer 04 Leverkusen 2023/24 – unbeaten champions"),
              fontsize=20, color=TEXT, fontweight="bold", ha="left", va="top")
     fig.text(0.04, 0.875, tx(f"Bundesliga, alle {n} Spiele · Analyse mit Python und StatsBomb-Eventdaten",

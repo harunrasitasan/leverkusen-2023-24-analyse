@@ -190,7 +190,7 @@ def thread_aufbau(aktionen: pd.DataFrame, links: str, rechts: str, pfad: Path) -
         l, l_paesse, l_fuehr = zaehle(links)
         r, r_paesse, r_fuehr = zaehle(rechts)
         fig = _figur(f"Left: {links} passes it. Right: {rechts} carries it.",
-                     "How Leverkusen moved the ball forward on the flanks · progressive passes and carries, "
+                     f"Map: {links}'s progressive passes (red), {rechts}'s progressive carries (grey) · "
                      "whole season", "progressive: Wyscout definition")
         ax = fig.add_axes([0.03, 0.15, 0.62, 0.62])
         pitch = Pitch(pitch_type="statsbomb", line_color=LINIEN_FELD, linewidth=1.2)
