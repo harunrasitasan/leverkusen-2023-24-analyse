@@ -987,6 +987,10 @@ def spielbericht(spiel: pd.Series, werte: pd.DataFrame, verlauf: pd.DataFrame,
 
 # --- Titelbild -------------------------------------------------------------------------
 
+# Ab diesem Betrag ist ein Balken im Titelbild kaum noch zu sehen → Marker mit Wert
+NAHE_NULL_XG = 0.1
+
+
 def _kaufmaennisch(wert: float, stellen: int = 1) -> float:
     """Kaufmännisch runden (0,05 → 0,1), unabhängig von Gleitkomma-Resten."""
     from decimal import ROUND_HALF_UP, Decimal
@@ -1024,11 +1028,13 @@ def titelbild(uebersicht: pd.DataFrame, pfad: Path) -> plt.Figure:
         (("+" if xg > xg_gegner else "") + zahl((xg - xg_gegner) / n, 2),
          tx("xG-Differenz je Spiel", "xG difference per match")),
     ]
+    # Vier gleich breite Spalten über die Breite des Diagramms, Inhalt jeweils zentriert
+    links, breite = 0.06, 0.9
     for i, (wert, text) in enumerate(kacheln):
-        x = 0.04 + i * 0.235
+        x = links + breite * (i + 0.5) / len(kacheln)
         fig.text(x, 0.79, wert, fontsize=26, color=FARBE_TEAM if i == 0 else TEXT,
-                 fontweight="bold", ha="left", va="top")
-        fig.text(x, 0.685, text, fontsize=10.5, color=TEXT_GRAU, ha="left", va="top")
+                 fontweight="bold", ha="center", va="top")
+        fig.text(x, 0.685, text, fontsize=10.5, color=TEXT_GRAU, ha="center", va="top")
 
     ax = fig.add_axes([0.06, 0.13, 0.9, 0.42])
     farben = [FARBE_TEAM if t > g else FARBE_GEGNER
@@ -1036,6 +1042,13 @@ def titelbild(uebersicht: pd.DataFrame, pfad: Path) -> plt.Figure:
     ax.bar(uebersicht["spieltag"], uebersicht["xg_differenz"], width=0.7, color=farben,
            edgecolor="white", linewidth=1)
     ax.axhline(0, color=TEXT_GRAU, lw=0.8)
+    # Spiele mit xG-Differenz nahe 0 haben kaum sichtbare Balken: Marker und Wert zeigen,
+    # dass dort ein (fast ausgeglichenes) Spiel steht und keine Daten fehlen.
+    for spieltag, diff, farbe in zip(uebersicht["spieltag"], uebersicht["xg_differenz"], farben):
+        if abs(diff) < NAHE_NULL_XG:
+            ax.scatter([spieltag], [0], s=40, color=farbe, edgecolors="white", linewidths=1.2, zorder=3)
+            ax.text(spieltag, 0.18, ("+" if diff > 0 else "") + zahl(diff, 2), ha="center",
+                    va="bottom", fontsize=8.5, color=TEXT)
     ax.set_xlim(0.3, n + 0.7)
     ax.set_xticks(uebersicht["spieltag"])
     ax.tick_params(axis="x", colors=TEXT_GRAU, labelsize=8.5, length=0)

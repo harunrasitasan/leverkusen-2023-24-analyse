@@ -388,6 +388,7 @@ python3.13 -m venv .venv         # requires Python 3.13
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python etl.py          # first run downloads the data (~30 s), then uses the cache
 .venv/bin/python -m pytest       # unit tests, no network
+.venv/bin/python social.py       # optional: social media images to output/social/
 ```
 
 The graphics are produced in German (`docs/`) and English (`docs/en/`); the languages are set in
@@ -397,12 +398,13 @@ The graphics are produced in German (`docs/`) and English (`docs/en/`); the lang
 
 ```
 etl.py            pipeline entry point
-analyse/          modules (config, extract, transform, dq, kennzahlen, grafiken, load)
+social.py         social media images (X thread, GitHub preview) from the pipeline tables
+analyse/          modules (config, extract, transform, dq, kennzahlen, grafiken, social, load)
 tests/            unit tests for every metric and every DQ rule
 docs/             methodology and metrics (methodik.md, English: methodik.en.md) and generated graphics
                   for the German README (spielberichte/: three examples)
 docs/en/          the same graphics in English for this README
-output/           results as CSV/SQLite and all 34 match reports (not versioned)
+output/           results as CSV/SQLite, all 34 match reports and social/ (not versioned)
 data/cache/       cached StatsBomb data (not versioned)
 ```
 

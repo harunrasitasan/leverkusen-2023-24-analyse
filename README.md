@@ -390,6 +390,7 @@ python3.13 -m venv .venv         # setzt Python 3.13 voraus
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python etl.py          # erster Lauf lädt die Daten (~30 s), danach aus dem Cache
 .venv/bin/python -m pytest       # Unit-Tests, ohne Netzwerk
+.venv/bin/python social.py       # optional: Bilder für Social Media nach output/social/
 ```
 
 Die Grafiken entstehen auf Deutsch (`docs/`) und auf Englisch (`docs/en/`); die Sprachen
@@ -399,11 +400,12 @@ stehen in `analyse/config.py` (`GRAFIK_SPRACHEN`).
 
 ```
 etl.py            Einstieg der Pipeline
-analyse/          Module (config, extract, transform, dq, kennzahlen, grafiken, load)
+social.py         Bilder für Social Media (X-Thread, GitHub-Vorschau) aus den Pipeline-Tabellen
+analyse/          Module (config, extract, transform, dq, kennzahlen, grafiken, social, load)
 tests/            Unit-Tests für jede Kennzahl und jede DQ-Regel
 docs/             Methodik und Kennzahlen (methodik.md) und erzeugte Grafiken
                   für dieses README (spielberichte/: drei Beispiele)
 docs/en/          dieselben Grafiken auf Englisch für README.en.md
-output/           Ergebnisse als CSV/SQLite und alle 34 Spielberichte (nicht versioniert)
+output/           Ergebnisse als CSV/SQLite, alle 34 Spielberichte und social/ (nicht versioniert)
 data/cache/       zwischengespeicherte StatsBomb-Daten (nicht versioniert)
 ```

@@ -20,6 +20,7 @@ mit den kostenlosen **StatsBomb Open Data** (`competition_id=9`, `season_id=281`
 ## Struktur
 ```
 etl.py              Einstieg: Extract → Transform → DQ → Kennzahlen → Grafiken → Load
+social.py           Social-Media-Bilder (X-Thread, GitHub-Vorschau) nach output/social/
 analyse/
   config.py         Konstanten (IDs, Team, Mindestminuten, Schwellenwerte, Pfade)
   extract.py        Laden der StatsBomb-Daten inkl. Cache in data/cache/
@@ -27,6 +28,7 @@ analyse/
   dq.py             Datenqualitätsregeln (fehlende Werte, Minuten, Wechsel, Koordinaten)
   kennzahlen.py     Fachliche Kennzahlen (progressive Pässe, PPDA, xG/xA pro 90 …)
   grafiken.py       Visualisierungen mit mplsoccer/matplotlib
+  social.py         Social-Media-Grafiken (englisch, 1600 × 900 bzw. 1280 × 640 px)
   load.py           Export nach CSV und SQLite
 tests/              Unit-Tests für jede Kennzahl und jede DQ-Regel (kleine Testdaten, kein Netz)
 docs/               Methodik (methodik.md, methodik.en.md) und erzeugte Grafiken (wird versioniert)

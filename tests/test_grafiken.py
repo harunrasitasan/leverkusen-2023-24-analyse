@@ -188,6 +188,13 @@ def test_titelbild(tmp_path):
     assert "2,2 : 2,4" in texte and "+-" not in texte      # negative Differenz ohne „+“
 
 
+def test_titelbild_markiert_spiele_nahe_null(tmp_path):
+    spiele = _uebersicht().assign(xg_differenz=[0.01, -0.6])
+    fig = grafiken.titelbild(spiele, tmp_path / "t.png")
+    werte = [t.get_text() for t in fig.axes[0].texts]
+    assert "+0,01" in werte and "-0,60" not in werte       # nur der Balken nahe 0
+
+
 def test_kaufmaennisch_runden():
     assert grafiken._kaufmaennisch(72.64999999999999) == 72.7      # Summe der Spielwerte
     assert grafiken._kaufmaennisch(27.82) == 27.8
