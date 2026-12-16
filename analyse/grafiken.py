@@ -352,14 +352,18 @@ def karte_ballgewinne_zonen(zonen: pd.DataFrame, kennzahl: dict, pfad: Path) -> 
     return zonenkarte(
         zonen, "ballgewinne", "anteil",
         tx("Wo Leverkusen den Ball zurückgewinnt", "Where Leverkusen win the ball back"),
-        tx(f"{zahl(kennzahl['ballgewinne'])} Ballgewinne aus dem Spiel · "
+        tx(f"{zahl(kennzahl['ballgewinne_feldspieler'])} Ballgewinne von Feldspielern "
+           f"(ohne {kennzahl['torwartaktionen']} Torwartaktionen) · "
            f"{kennzahl['high_turnovers']} High Turnovers (≤ 40 m vor dem Tor), davon "
            f"{kennzahl['high_turnovers_mit_schuss']} mit Schuss · Spielrichtung →",
-           f"{zahl(kennzahl['ballgewinne'])} open-play ball recoveries · "
+           f"{zahl(kennzahl['ballgewinne_feldspieler'])} ball recoveries by outfield players "
+           f"(excluding {kennzahl['torwartaktionen']} goalkeeper actions) · "
            f"{kennzahl['high_turnovers']} high turnovers (≤ 40 m from goal), "
            f"{kennzahl['high_turnovers_mit_schuss']} ending in a shot · direction of play →"),
-        tx("Ballgewinn = neuer Ballbesitz aus dem Spiel, Ort = erste eigene Aktion",
-           "ball recovery = new open-play possession, location = first own action"), pfad,
+        tx("Ballgewinn = neuer Ballbesitz aus dem Spiel, Ort = erste eigene Aktion; "
+           "Torwartaktionen (Paraden, gefangene Flanken) ausgenommen",
+           "ball recovery = new open-play possession, location = first own action; "
+           "goalkeeper actions (saves, claimed crosses) excluded"), pfad,
         kreis_radius_m=config.HIGH_TURNOVER_DISTANZ_M,
         kreis_text=tx("40 m vor dem Tor", "40 m from goal"))
 

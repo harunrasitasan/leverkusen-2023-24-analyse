@@ -380,6 +380,9 @@ def ballgewinne(events: pd.DataFrame, team: str = config.TEAM) -> pd.DataFrame:
       (Definition Opta / The Analyst „High Turnovers“ –
       https://theanalyst.com/2021/03/possessions-and-sequences-in-football)
     - ``mit_schuss``: dieser Ballbesitz endete mit einem eigenen Schuss
+    - ``torwart``: die erste eigene Aktion führt der Torwart aus (StatsBomb-Spalte
+      ``position`` = Goalkeeper), z. B. Parade, gefangene Flanke oder aufgenommener Ball.
+      Das ist Torwartarbeit, kein Pressing; die Zonenverteilung zählt deshalb nur Feldspieler.
     """
     ev = events.sort_values(["match_id", "index"])
     besitz = (ev.groupby(["match_id", "possession"], as_index=False)
@@ -390,8 +393,10 @@ def ballgewinne(events: pd.DataFrame, team: str = config.TEAM) -> pd.DataFrame:
                       & besitz["spielmuster"].isin(config.BALLGEWINN_SPIELMUSTER)]
 
     eigene = ev[(ev["team"] == team) & ev["x"].notna()]
+    if "position" not in eigene:
+        eigene = eigene.assign(position=None)
     ort = eigene.groupby(["match_id", "possession"], as_index=False).first()[
-        ["match_id", "possession", "type", "x", "y", "player_id"]]
+        ["match_id", "possession", "type", "x", "y", "player_id", "position"]]
     schuss = (ev[(ev["team"] == team) & (ev["type"] == "Shot")]
               .groupby(["match_id", "possession"]).size().rename("schuesse").reset_index())
 
@@ -400,12 +405,19 @@ def ballgewinne(events: pd.DataFrame, team: str = config.TEAM) -> pd.DataFrame:
     df["distanz_tor_m"] = distanz_zum_tor_m(df["x"], df["y"]).round(1)
     df["high_turnover"] = df["distanz_tor_m"] <= config.HIGH_TURNOVER_DISTANZ_M
     df["mit_schuss"] = df["schuesse"].fillna(0) > 0
-    return df.drop(columns=["schuesse", "besitz_team", "vorher_team"]).rename(
+    df["torwart"] = df["position"] == config.TORWART_POSITION
+    return df.drop(columns=["schuesse", "besitz_team", "vorher_team", "position"]).rename(
         columns={"type": "erstes_event"})
 
 
 def ballgewinne_nach_zonen(gewinne: pd.DataFrame) -> pd.DataFrame:
-    """Ballgewinne je Zone. Spalten: drittel, kanal, ballgewinne, anteil."""
+    """Ballgewinne je Zone – nur Feldspieler. Spalten: drittel, kanal, ballgewinne, anteil.
+
+    Ballgewinne mit ``torwart = True`` (Parade, gefangene Flanke …) zählen nicht: Sie sind
+    Torwartarbeit, kein Pressing, und würden das eigene Drittel aufblähen.
+    """
+    if "torwart" in gewinne:
+        gewinne = gewinne[~gewinne["torwart"].astype(bool)]
     df = zone(gewinne["x"], gewinne["y"])
     tabelle = df.groupby(["drittel", "kanal"], observed=False).size().rename("ballgewinne").reset_index()
     gesamt = tabelle["ballgewinne"].sum()
@@ -414,12 +426,26 @@ def ballgewinne_nach_zonen(gewinne: pd.DataFrame) -> pd.DataFrame:
 
 
 def ballgewinn_kennzahlen(gewinne: pd.DataFrame, anzahl_spiele: int) -> dict[str, float]:
-    """Team-Kennzahlen zu Ballgewinnen und High Turnovers."""
+    """Team-Kennzahlen zu Ballgewinnen und High Turnovers.
+
+    Anzahl und High Turnovers zählen alle Ballgewinne. Die Verteilung über das Feld
+    (``*_feldspieler``) zählt nur Ballgewinne von Feldspielern – sonst würden Paraden und
+    gefangene Flanken des Torwarts das eigene Drittel aufblähen.
+    """
     ht = gewinne[gewinne["high_turnover"]]
+    feld = gewinne[~gewinne["torwart"]]
+    drittel = zone(feld["x"], feld["y"])["drittel"].astype(str)
+    anteil = lambda name: round((drittel == name).mean(), 3) if len(feld) else 0.0
     return {
         "ballgewinne": int(len(gewinne)),
         "ballgewinne_pro_spiel": round(len(gewinne) / anzahl_spiele, 1),
-        "anteil_gegnerische_haelfte": round((gewinne["x"] >= MITTELLINIE_X).mean(), 3),
+        "torwartaktionen": int(gewinne["torwart"].sum()),
+        "ballgewinne_feldspieler": int(len(feld)),
+        "anteil_gegnerische_haelfte_feldspieler": round((feld["x"] >= MITTELLINIE_X).mean(), 3)
+                                                  if len(feld) else 0.0,
+        "anteil_aufbaudrittel_feldspieler": anteil("Aufbaudrittel"),
+        "anteil_mitteldrittel_feldspieler": anteil("Mitteldrittel"),
+        "anteil_angriffsdrittel_feldspieler": anteil("Angriffsdrittel"),
         "high_turnovers": int(len(ht)),
         "high_turnovers_pro_spiel": round(len(ht) / anzahl_spiele, 1),
         "high_turnovers_mit_schuss": int(ht["mit_schuss"].sum()),

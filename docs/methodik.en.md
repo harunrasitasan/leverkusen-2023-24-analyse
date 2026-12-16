@@ -171,6 +171,11 @@ Wyscout Glossary, *PPDA*: <https://dataglossary.wyscout.com/ppda/>.
   Regular Play, From Counter, From Keeper – not after a throw-in, free kick, corner, goal kick or
   kick-off). Location = first own action. Using possessions instead of individual events counts
   every recovery exactly once, whether it came from a tackle, an interception or a loose ball.
+- **Goalkeeper actions:** If the goalkeeper performs the first own action (save, claimed cross,
+  coming off the line, ball picked up), that is goalkeeping, not pressing. These recoveries (187
+  of 1,332) are included in the total but not in the distribution across the pitch – otherwise
+  the defensive third would be inflated. Clearances do not create an own possession and are
+  therefore never a ball recovery.
 - **High turnover:** ball recovery **at most 40 m from the opponent's goal** (distance to the
   centre of the goal). In addition: the share of high turnovers whose possession ends in a shot.
 

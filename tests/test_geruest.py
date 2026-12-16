@@ -61,7 +61,8 @@ def test_etl_laeuft(capsys, monkeypatch):
     monkeypatch.setattr(etl.kennzahlen, "schlussphase_kennzahlen", lambda *a: {
         "spaete_tore": 0, "punkte_durch_spaete_tore": 0, "punkte_durch_spaete_gegentore": 0})
     monkeypatch.setattr(etl.kennzahlen, "ballgewinn_kennzahlen",
-                        lambda *a: {"ballgewinne": 0, "high_turnovers": 0})
+                        lambda *a: {"ballgewinne": 0, "high_turnovers": 0,
+                                    "torwartaktionen": 0})
     for name in ("karte_progressive_paesse", "karte_passnetzwerk", "karte_ballfuehrungen_zonen",
                  "ppda_verlauf", "karte_pressures_zonen", "karte_ballgewinne_zonen",
                  "xg_xa_streuung", "profil_tabelle", "vergleich_gegner",

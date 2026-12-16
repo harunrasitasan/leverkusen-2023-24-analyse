@@ -70,6 +70,10 @@ PPDA_AKTIONEN = ("Tackle", "Interception", "Dribbled Past", "Foul Committed")
 BALLGEWINN_SPIELMUSTER = ("Regular Play", "From Counter", "From Keeper")
 # High Turnover: Ballgewinn höchstens 40 m vor dem gegnerischen Tor.
 HIGH_TURNOVER_DISTANZ_M = 40.0
+# Ballgewinne, deren erste Aktion der Torwart ausführt (Parade, gefangene Flanke,
+# aufgenommener Ball), sind Torwartarbeit und kein Pressing. Die Zonenverteilung
+# der Ballgewinne wird deshalb nur für Feldspieler ausgewiesen.
+TORWART_POSITION = "Goalkeeper"
 
 # --- Spielfeldzonen (3 Drittel × 5 Kanäle) -------------------------------------
 # Drittel entlang der Länge: Aufbau-, Mittel-, Angriffsdrittel (je 40 Yards).

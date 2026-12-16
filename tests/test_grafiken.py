@@ -72,7 +72,8 @@ def test_pressing_grafiken(tmp_path):
     assert (tmp_path / "p.png").exists() and _quelle_auf(fig)
 
     gewinne = pd.DataFrame({"x": [100.0, 20.0], "y": [40.0, 5.0]})
-    kz = {"ballgewinne": 2, "high_turnovers": 1, "high_turnovers_mit_schuss": 1}
+    kz = {"ballgewinne": 2, "ballgewinne_feldspieler": 2, "torwartaktionen": 0,
+          "high_turnovers": 1, "high_turnovers_mit_schuss": 1}
     fig = grafiken.karte_ballgewinne_zonen(kennzahlen.ballgewinne_nach_zonen(gewinne), kz,
                                            tmp_path / "b.png")
     assert (tmp_path / "b.png").exists() and _quelle_auf(fig)

@@ -163,6 +163,11 @@ Wyscout Glossary, *PPDA*: <https://dataglossary.wyscout.com/ppda/>.
   From Counter, From Keeper – nicht nach Einwurf, Freistoß, Ecke, Abstoß, Anstoß). Ort = erste
   eigene Aktion. Über Ballbesitze statt einzelner Events wird jeder Ballgewinn genau einmal
   gezählt, egal ob er durch Tackling, Interception oder einen aufgesammelten Ball entstand.
+- **Torwartaktionen:** Führt der Torwart die erste eigene Aktion aus (Parade, gefangene Flanke,
+  Herauslaufen, aufgenommener Ball), ist das Torwartarbeit, kein Pressing. Diese Ballgewinne
+  (187 von 1.332) zählen bei der Anzahl mit, aber nicht bei der Verteilung über das Feld –
+  sonst würde das eigene Drittel aufgebläht. Klärungen erzeugen keinen eigenen Ballbesitz und
+  sind deshalb nie ein Ballgewinn.
 - **High Turnover:** Ballgewinn **höchstens 40 m vor dem gegnerischen Tor** (Distanz zur
   Tormitte). Zusätzlich: Anteil der High Turnovers, deren Ballbesitz mit einem Schuss endet.
 

@@ -15,8 +15,10 @@ Datenanalyse der Bundesliga-Saison 2023/24 von Bayer 04 Leverkusen (28 Siege, 6 
    (Tapsoba), von den Sechsern (Xhaka) und aus dem Halbraum (Wirtz). Links spielt Grimaldo den Ball
    nach vorne, rechts trägt Frimpong ihn – 35 % aller progressiven Ballführungen laufen über rechts.
 2. **Xhaka ist die Schaltzentrale:** Er ist an den vier stärksten Passverbindungen der Saison beteiligt.
-3. **Viel Pressing, Ballgewinn meist tief:** PPDA 13,8 und 23 % der Pressures als Gegenpressing –
-   aber nur 22 % der Ballgewinne in der gegnerischen Hälfte. Gelingt der Ballgewinn hoch, endet
+3. **Kontrolle über Ballbesitz, relativ intensiveres Pressing:** Leverkusen spielt 63 % der Pässe.
+   Absolut pressten die Gegner mehr; bezogen auf die gegnerischen Pässe presst Leverkusen
+   intensiver (PPDA 13,8 zu 17,5). 23 % der Pressures sind Gegenpressing, aber nur 26 % der
+   Ballgewinne von Feldspielern liegen in der gegnerischen Hälfte. Gelingt der Ballgewinn hoch, endet
    er in 41 % der Fälle mit einem Schuss.
 4. **Mehr Tore als erwartet:** 78 Tore ohne Elfmeter aus 66,4 npxG. Boniface schafft die meiste
    eigene Torgefahr, Wirtz, Hofmann und Grimaldo die meisten Chancen für andere.
@@ -28,7 +30,8 @@ Datenanalyse der Bundesliga-Saison 2023/24 von Bayer 04 Leverkusen (28 Siege, 6 
    einziges Gegentor dort. Späte Tore brachten 10 Punkte in 6 Spielen. Lag Leverkusen zurück
    (nur 9 % der Spielzeit), presste und schoss das Team mehr und drehte 10:1 Tore.
 7. **Nicht jedes Spiel dominiert:** In 5 von 34 Spielen hatte der Gegner mehr xG – drei davon
-   gewann Leverkusen trotzdem. Umgekehrt blieben klare xG-Vorsprünge ohne Sieg, am deutlichsten
+   gewann Leverkusen trotzdem. Ohne Elfmeter (npxG) sind es 7, weil Leverkusen in München und
+   Frankfurt nur durch Elfmeter vorn lag. Umgekehrt blieben klare xG-Vorsprünge ohne Sieg, am deutlichsten
    beim 0:0 gegen Gladbach (2,56 zu 0,18 xG).
 
 ## Interaktive Dashboards
@@ -146,8 +149,10 @@ rechts trägt Frimpong ihn selbst (66 progressive Pässe, 178 progressive Ballf�
 ![PPDA je Spieltag](docs/ppda_verlauf.png)
 
 Leverkusen ließ den Gegnern im Aufbau im Schnitt **13,8 Pässe pro eigener Defensivaktion**
-(Saison-PPDA). Umgekehrt liefen die Gegner Leverkusen deutlich weniger an (**17,5**) – viele
-Teams zogen sich gegen den Meister zurück, statt hoch zu pressen.
+(Saison-PPDA), die Gegner Leverkusen **17,5**. Gemessen an den eigenen Gegnern presst Leverkusen
+also intensiver – bezogen auf die Pässe des Gegners, denn absolut pressten die Gegner mehr, weil
+sie viel häufiger ohne Ball waren (siehe Ergebnisse IV). Ob 13,8 im Bundesliga-Vergleich hoch
+oder niedrig ist, lässt sich mit diesen Daten nicht sagen (siehe Grenzen).
 
 Die Intensität schwankt stark mit Gegner und Spielstand: am höchsten gegen Dortmund
 (1:1, PPDA 6,7) und Gladbach (0:0, 7,1), am niedrigsten beim 5:1 in Frankfurt (56,3), wo Leverkusen ab
@@ -163,15 +168,17 @@ Mitteldrittel und das Zentrum vor dem gegnerischen Strafraum.
 
 ![Ballgewinne nach Zonen](docs/ballgewinne_zonen.png)
 
-**1.332 Ballgewinne aus dem Spiel** (39,2 pro Spiel) – aber nur **22 % in der gegnerischen
-Hälfte**. Nach Dritteln: **52 % im eigenen Drittel**, 42 % im Mitteldrittel, 6 % im
-Angriffsdrittel. Die häufigste Zone ist das eigene Zentrum (258, inkl. gefangener Flanken des
-Torhüters). **High Turnovers** (Ballgewinn ≤ 40 m vor dem Tor)
-gab es 59-mal (1,7 pro Spiel) – doch **41 % davon führten zu einem Schuss**.
+**1.332 Ballgewinne aus dem Spiel** (39,2 pro Spiel). 187 davon beginnen mit einer Aktion des
+Torwarts – Paraden, gefangene Flanken, aufgenommene Bälle. Das ist Torwartarbeit, kein Pressing;
+die Karte zeigt deshalb die **1.145 Ballgewinne der Feldspieler**: **44 % im eigenen Drittel**,
+49 % im Mitteldrittel, 7 % im Angriffsdrittel – nur **26 % in der gegnerischen Hälfte**. Die
+häufigste Zone ist der rechte Flügel im Mitteldrittel (128). **High Turnovers** (Ballgewinn
+≤ 40 m vor dem Tor) gab es 59-mal (1,7 pro Spiel) – doch **41 % davon führten zu einem Schuss**.
 
-**Lesart:** Leverkusen presst viel und früh an, gewinnt den Ball aber überwiegend in der
-eigenen Hälfte zurück – das Pressing lenkt und stört den Gegner eher, als dass es den Ball
-direkt vorne erobert. Wenn der Ballgewinn hoch gelingt, ist er sehr gefährlich.
+**Lesart:** Auch ohne Torwartaktionen gewinnen die Feldspieler den Ball zu drei Vierteln in der
+eigenen Hälfte, nur 7 % im Angriffsdrittel. Ob das Pressing den Gegner dabei in ungünstige Zonen
+lenkt, können Event-Daten nicht zeigen, denn Laufwege ohne Ball fehlen (siehe Grenzen). Wenn der
+Ballgewinn hoch gelingt, ist er sehr gefährlich.
 
 ## Ergebnisse III – Schlüsselspieler
 
@@ -211,7 +218,9 @@ denselben 34 Spielen** – gemessen mit exakt denselben Definitionen.
   Ballführungen (27,6 zu 15,0) liegen deutlich höher.
 - **Torgefahr:** 18,3 zu 8,6 Schüsse und 1,95 zu 0,82 npxG pro Spiel. Mehr npxG als der
   Gegner hatte Leverkusen in 27 von 34 Spielen – weniger gegen Leipzig, Bayern, Hoffenheim,
-  Mainz, Frankfurt und zweimal gegen Stuttgart. Tore: 89 zu 24.
+  Mainz, Frankfurt und zweimal gegen Stuttgart. Mit Elfmetern (xG) wären es nur fünf Spiele:
+  In München und Frankfurt lag Leverkusen erst durch Elfmeter vorn (siehe Ergebnisse VI).
+  Tore: 89 zu 24.
 - **Pressing – der Ballbesitz-Effekt:** Absolut pressten die Gegner mehr (195 zu 141 Pressures
   pro Spiel), weil sie viel häufiger ohne Ball waren. **Bezogen auf 100 Pässe des Gegners**
   presst Leverkusen intensiver (35,3 zu 29,1) und gewinnt doppelt so oft den Ball (9,8 zu 4,9).
@@ -265,7 +274,10 @@ zurückziehen und Leverkusen so mehr Ballbesitz und Schüsse überlassen.
 
 Im Schnitt hatte Leverkusen **1,32 xG mehr als der Gegner** pro Spiel. Weniger xG als der Gegner
 gab es nur fünfmal: gegen Leipzig (ST 1), Hoffenheim (ST 10), Mainz (ST 23) und zweimal gegen
-Stuttgart (ST 14, ST 31). Leipzig, Hoffenheim und Mainz wurden trotzdem knapp besiegt, gegen Stuttgart
+Stuttgart (ST 14, ST 31). Ohne Elfmeter (npxG, wie in Ergebnisse IV) sind es sieben: Beim 2:2 in
+München (ST 4) und beim 5:1 in Frankfurt (ST 32) lag Leverkusen nur dank Elfmetern vorn – einem
+verwandelten Strafstoß in der Nachspielzeit in München, zwei in Frankfurt (je 0,78 xG).
+Leipzig, Hoffenheim und Mainz wurden trotzdem knapp besiegt, gegen Stuttgart
 reichte es zweimal zum Remis. Die anderen vier Unentschieden kamen trotz mehr xG zustande –
 besonders deutlich beim **0:0 gegen Gladbach** (2,56 zu 0,18 xG) und beim 1:1 gegen Dortmund am
 13. Spieltag (2,14 zu 0,81).
@@ -330,6 +342,10 @@ Spielminuten und Datenqualitätsregeln.
 - **Definitionen sind Entscheidungen:** Schwellen (30/15/10 m, 40 m, 900 Minuten, 60-%-Zone) und
   Auslegungen (Bezugspunkt Tormitte, nur angekommene Pässe) sind begründet, aber nicht die
   einzig möglichen. Andere Anbieter kommen deshalb zu anderen Zahlen.
+- **PPDA ohne Ligamaßstab:** Ohne Ligadurchschnitt bleibt offen, ob Leverkusens PPDA von 13,8
+  im Bundesliga-Vergleich hoch oder niedrig ist. Andere Anbieter grenzen Zone und
+  Defensivaktionen teils anders ab und kommen deshalb zu anderen PPDA-Werten; Zahlen aus
+  verschiedenen Quellen sind nicht direkt vergleichbar.
 - **xG ist ein Modell:** Es bewertet Chancen, nicht die Qualität der Schützen. Die Differenz
   Tore − xG mischt Abschlussstärke und Zufall.
 - **Saisondurchschnitte** verdecken Entwicklungen und Rotation (siehe Doppel-Sechs).
@@ -348,8 +364,8 @@ neu geschrieben, damit sie immer zum Code passen.
 | `spielerprofile` | ein Leverkusen-Spieler | Saisonwerte und `*_p90` (nur ab 900 Minuten) |
 | `aktionen` | Pass, Ballführung, Schuss oder Pressure von Leverkusen | `x`, `y`, `end_x`, `end_y`, `drittel`, `kanal`, `progressiv`, `gegenpressing`, `xg`, `tor` |
 | `ppda_spiele` | ein Spiel | `gegnerpaesse_zone`, `defensivaktionen_zone`, `ppda`, `ppda_gegner` |
-| `ballgewinne` | ein Ballgewinn | `x`, `y`, `drittel`, `kanal`, `spieler`, `high_turnover`, `mit_schuss` |
-| `zonen` | eine der 15 Zonen | Ballführungen, Pressures und Ballgewinne je Zone |
+| `ballgewinne` | ein Ballgewinn | `x`, `y`, `drittel`, `kanal`, `spieler`, `high_turnover`, `mit_schuss`, `torwart` (erste Aktion durch den Torwart) |
+| `zonen` | eine der 15 Zonen | Ballführungen, Pressures und Ballgewinne je Zone (Ballgewinne nur Feldspieler) |
 | `passnetz_knoten` / `passnetz_kanten` | Spieler / Spielerpaar | Durchschnittsposition, Pässe zwischen zwei Spielern |
 | `vergleich_spiele` | Spiel × Seite (Leverkusen/Gegner) | alle Vergleichskennzahlen mit Zählern und Nennern |
 | `vergleich_saison` | eine Vergleichskennzahl | `team`, `gegner`, `spiele_besser` |

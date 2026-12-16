@@ -16,8 +16,10 @@ using the freely available **StatsBomb Open Data**.
    passes the ball forward; on the right, Frimpong carries it – 35% of all progressive carries go
    down the right.
 2. **Xhaka is the hub:** He is part of the four strongest passing connections of the season.
-3. **Lots of pressing, ball mostly won deep:** PPDA of 13.8 and 23% of pressures as
-   counterpressing – but only 22% of ball recoveries in the opponent's half. When the ball is won
+3. **Control through possession, relatively more intense pressing:** Leverkusen play 63% of the
+   passes. In absolute terms the opponents pressed more; relative to the opponents' passes
+   Leverkusen press more intensely (PPDA 13.8 to 17.5). 23% of pressures are counterpressing,
+   but only 26% of outfield players' ball recoveries are in the opponent's half. When the ball is won
    high up, 41% of those recoveries end in a shot.
 4. **More goals than expected:** 78 non-penalty goals from 66.4 npxG. Boniface creates the most
    goal threat himself; Wirtz, Hofmann and Grimaldo create the most chances for others.
@@ -30,7 +32,8 @@ using the freely available **StatsBomb Open Data**.
    trailing (only 9% of playing time), the team pressed and shot more and turned it around with a
    10:1 goal difference.
 7. **Not every match was dominated:** In 5 of 34 matches the opponent had more xG – Leverkusen
-   still won three of them. Conversely, clear xG leads did not always bring a win, most clearly in
+   still won three of them. Without penalties (npxG) it is 7, because in Munich and Frankfurt
+   Leverkusen were only ahead thanks to penalties. Conversely, clear xG leads did not always bring a win, most clearly in
    the 0:0 against Gladbach (2.56 to 0.18 xG).
 
 ## Interactive dashboards
@@ -146,8 +149,11 @@ carries it himself (66 progressive passes, 178 progressive carries).
 ![PPDA by matchday](docs/en/ppda_verlauf.png)
 
 In their build-up, Leverkusen allowed opponents an average of **13.8 passes per defensive
-action** (season PPDA). The opponents, in turn, pressed Leverkusen much less (**17.5**) – many
-teams dropped deep against the champions instead of pressing high.
+action** (season PPDA); the opponents allowed Leverkusen **17.5**. Measured against their own
+opponents, Leverkusen therefore press more intensely – relative to the opponents' passes, because
+in absolute terms the opponents pressed more, as they were out of possession far more often (see
+Results IV). Whether 13.8 is high or low by Bundesliga standards cannot be said from these data
+(see Limitations).
 
 The intensity varies strongly with opponent and game state: highest against Dortmund
 (1:1, PPDA 6.7) and Gladbach (0:0, 7.1), lowest in the 5:1 in Frankfurt (56.3), where Leverkusen
@@ -163,15 +169,17 @@ middle third and the centre in front of the opponent's box.
 
 ![Ball recoveries by zone](docs/en/ballgewinne_zonen.png)
 
-**1,332 open-play ball recoveries** (39.2 per match) – but only **22% in the opponent's half**.
-By third: **52% in the defensive third**, 42% in the middle third, 6% in the final third. The most
-frequent zone is the team's own centre (258, including crosses claimed by the goalkeeper).
-**High turnovers** (ball recovered ≤ 40 m from goal) happened 59 times (1.7 per match) – but
-**41% of them led to a shot**.
+**1,332 open-play ball recoveries** (39.2 per match). 187 of them start with an action by the
+goalkeeper – saves, claimed crosses, balls picked up. That is goalkeeping, not pressing; the map
+therefore shows the **1,145 recoveries by outfield players**: **44% in the defensive third**, 49%
+in the middle third, 7% in the final third – only **26% in the opponent's half**. The most frequent
+zone is the right wing in the middle third (128). **High turnovers** (ball recovered ≤ 40 m from
+goal) happened 59 times (1.7 per match) – but **41% of them led to a shot**.
 
-**Reading:** Leverkusen press a lot and early, but mostly win the ball back in their own half –
-the pressing steers and disrupts the opponent rather than winning the ball high up directly.
-When a high recovery does succeed, it is very dangerous.
+**Reading:** Even without goalkeeper actions, the outfield players win the ball back about three
+quarters of the time in their own half, only 7% in the final third. Whether the pressing steers
+the opponent into unfavourable zones cannot be shown with event data, because off-ball runs are
+missing (see Limitations). When a high recovery does succeed, it is very dangerous.
 
 ## Results III – Key players
 
@@ -212,7 +220,9 @@ How strong are the values from sections I–III? The benchmark is the **opponent
   progressive carries (27.6 to 15.0) are clearly higher.
 - **Goal threat:** 18.3 to 8.6 shots and 1.95 to 0.82 npxG per match. Leverkusen had more npxG
   than the opponent in 27 of 34 matches – less against Leipzig, Bayern, Hoffenheim, Mainz,
-  Frankfurt and twice against Stuttgart. Goals: 89 to 24.
+  Frankfurt and twice against Stuttgart. Including penalties (xG) it would be only five matches:
+  in Munich and Frankfurt Leverkusen were only ahead thanks to penalties (see Results VI).
+  Goals: 89 to 24.
 - **Pressing – the possession effect:** In absolute terms the opponents pressed more (195 to 141
   pressures per match), because they were out of possession far more often. **Per 100 opponent
   passes**, Leverkusen press more intensely (35.3 to 29.1) and win the ball twice as often (9.8 to
@@ -266,7 +276,10 @@ thereby concede more possession and shots to Leverkusen.
 
 On average Leverkusen had **1.32 xG more than the opponent** per match. They had less xG than the
 opponent only five times: against Leipzig (MD 1), Hoffenheim (MD 10), Mainz (MD 23) and twice
-against Stuttgart (MD 14, MD 31). Leipzig, Hoffenheim and Mainz were still narrowly beaten;
+against Stuttgart (MD 14, MD 31). Without penalties (npxG, as in Results IV) it is seven: in the
+2:2 in Munich (MD 4) and the 5:1 in Frankfurt (MD 32) Leverkusen were only ahead thanks to
+penalties – one converted in stoppage time in Munich, two in Frankfurt (0.78 xG each).
+Leipzig, Hoffenheim and Mainz were still narrowly beaten;
 against Stuttgart it was a draw both times. The other four draws came despite more xG – most
 clearly in the **0:0 against Gladbach** (2.56 to 0.18 xG) and the 1:1 against Dortmund on
 matchday 13 (2.14 to 0.81).
@@ -331,6 +344,10 @@ also covers the pipeline, minutes played and the data quality rules.
 - **Definitions are decisions:** Thresholds (30/15/10 m, 40 m, 900 minutes, 60% zone) and
   interpretations (centre of the goal as reference point, completed passes only) are justified
   but not the only possible ones. Other providers therefore arrive at different numbers.
+- **PPDA without a league benchmark:** Without a league average it remains open whether
+  Leverkusen's PPDA of 13.8 is high or low by Bundesliga standards. Other providers define the
+  zone and the defensive actions partly differently and therefore arrive at different PPDA
+  values; numbers from different sources are not directly comparable.
 - **xG is a model:** It rates chances, not the quality of the shooters. The difference
   goals − xG mixes finishing skill and luck.
 - **Season averages** hide developments and rotation (see the double pivot).
@@ -349,8 +366,8 @@ match the code. Table and column names are in German.
 | `spielerprofile` | a Leverkusen player | season values and `*_p90` (only from 900 minutes) |
 | `aktionen` | a Leverkusen pass, carry, shot or pressure | `x`, `y`, `end_x`, `end_y`, `drittel` (third), `kanal` (channel), `progressiv`, `gegenpressing` (counterpressing), `xg`, `tor` (goal) |
 | `ppda_spiele` | a match | `gegnerpaesse_zone`, `defensivaktionen_zone`, `ppda`, `ppda_gegner` |
-| `ballgewinne` | a ball recovery | `x`, `y`, `drittel`, `kanal`, `spieler` (player), `high_turnover`, `mit_schuss` (with shot) |
-| `zonen` | one of the 15 zones | carries, pressures and ball recoveries per zone |
+| `ballgewinne` | a ball recovery | `x`, `y`, `drittel`, `kanal`, `spieler` (player), `high_turnover`, `mit_schuss` (with shot), `torwart` (first action by the goalkeeper) |
+| `zonen` | one of the 15 zones | carries, pressures and ball recoveries per zone (recoveries by outfield players only) |
 | `passnetz_knoten` / `passnetz_kanten` | player / pair of players | average position, passes between two players |
 | `vergleich_spiele` | match × side (Leverkusen/opponent) | all comparison metrics with numerators and denominators |
 | `vergleich_saison` | a comparison metric | `team`, `gegner`, `spiele_besser` (matches better) |

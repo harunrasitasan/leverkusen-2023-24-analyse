@@ -115,7 +115,8 @@ def main() -> None:
     print(f"     Pressing: PPDA {grafiken.zahl_de(kennzahlen.ppda_saison(ppda_team), 1)} "
           f"(Gegner: {grafiken.zahl_de(kennzahlen.ppda_saison(ppda_gegner), 1)}), "
           f"{grafiken.zahl_de(pressures['pressures'].sum())} Pressures, "
-          f"{grafiken.zahl_de(gewinn_kz['ballgewinne'])} Ballgewinne, "
+          f"{grafiken.zahl_de(gewinn_kz['ballgewinne'])} Ballgewinne "
+          f"(davon {gewinn_kz['torwartaktionen']} durch den Torwart), "
           f"{gewinn_kz['high_turnovers']} High Turnovers")
     besser = vergleich.set_index("kennzahl")["spiele_besser"]
     print(f"     Vergleich: {len(vergleich)} Kennzahlen gegen die Gegner, mehr npxG in "

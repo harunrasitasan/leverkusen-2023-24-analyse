@@ -97,19 +97,26 @@ def test_ballgewinne():
         besitz(4, config.TEAM, "From Throw In", x=70.0),                         # Einwurf: kein Ballgewinn
         besitz(5, config.TEAM, "Regular Play", x=30.0),                          # vorher eigener Besitz
         besitz(6, GEGNER, "Regular Play"),
-        besitz(7, config.TEAM, "From Keeper", typ="Goal Keeper", x=5.0),         # Ballgewinn, tief
+        {**besitz(7, config.TEAM, "From Keeper", typ="Goal Keeper", x=5.0),      # Ballgewinn, Torwart
+         "position": "Goalkeeper"},
+        besitz(8, GEGNER, "Regular Play"),
+        besitz(9, config.TEAM, "Regular Play", typ="Interception", x=30.0),      # Ballgewinn, tief
     ])
     g = kennzahlen.ballgewinne(events).set_index("possession")
 
-    assert list(g.index) == [2, 7]
+    assert list(g.index) == [2, 7, 9]
     assert g.loc[2, "high_turnover"] and g.loc[2, "mit_schuss"]
     assert g.loc[2, "erstes_event"] == "Ball Recovery"
     assert not g.loc[7, "high_turnover"] and not g.loc[7, "mit_schuss"]
+    assert g["torwart"].tolist() == [False, True, False]
 
     k = kennzahlen.ballgewinn_kennzahlen(g.reset_index(), anzahl_spiele=1)
-    assert k["ballgewinne"] == 2 and k["high_turnovers"] == 1
+    assert k["ballgewinne"] == 3 and k["high_turnovers"] == 1
     assert k["anteil_high_turnovers_mit_schuss"] == 1.0
-    assert k["anteil_gegnerische_haelfte"] == 0.5
+    # Verteilung nur Feldspieler: Torwart-Parade (x=5) zählt nicht
+    assert k["torwartaktionen"] == 1 and k["ballgewinne_feldspieler"] == 2
+    assert k["anteil_gegnerische_haelfte_feldspieler"] == 0.5
+    assert (k["anteil_aufbaudrittel_feldspieler"], k["anteil_angriffsdrittel_feldspieler"]) == (0.5, 0.5)
 
 
 def test_high_turnover_grenze_40_meter():
@@ -129,6 +136,14 @@ def test_ballgewinne_nach_zonen():
     z = kennzahlen.ballgewinne_nach_zonen(g)
     assert len(z) == 15 and z["ballgewinne"].sum() == 3
     assert z["anteil"].max() == round(2 / 3, 3)
+
+
+def test_ballgewinne_nach_zonen_ohne_torwart():
+    g = pd.DataFrame({"x": [100.0, 5.0, 5.0], "y": [40.0, 40.0, 40.0],
+                      "torwart": [False, True, False]})
+    z = kennzahlen.ballgewinne_nach_zonen(g)
+    assert z["ballgewinne"].sum() == 2          # Torwartaktion zählt nicht
+    assert z["anteil"].max() == 0.5
 
 
 def test_ppda_gegner_je_spiel():
