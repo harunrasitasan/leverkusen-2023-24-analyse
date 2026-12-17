@@ -400,7 +400,7 @@ stehen in `analyse/config.py` (`GRAFIK_SPRACHEN`).
 
 ```
 etl.py            Einstieg der Pipeline
-social.py         Bilder für Social Media (X-Thread, GitHub-Vorschau) aus den Pipeline-Tabellen
+social.py         Bilder für Social Media (16:9) und GitHub-Vorschau aus den Pipeline-Tabellen
 analyse/          Module (config, extract, transform, dq, kennzahlen, grafiken, social, load)
 tests/            Unit-Tests für jede Kennzahl und jede DQ-Regel
 docs/             Methodik und Kennzahlen (methodik.md) und erzeugte Grafiken

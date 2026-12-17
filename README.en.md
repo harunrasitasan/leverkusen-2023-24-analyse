@@ -398,7 +398,7 @@ The graphics are produced in German (`docs/`) and English (`docs/en/`); the lang
 
 ```
 etl.py            pipeline entry point
-social.py         social media images (X thread, GitHub preview) from the pipeline tables
+social.py         social media images (16:9) and GitHub preview from the pipeline tables
 analyse/          modules (config, extract, transform, dq, kennzahlen, grafiken, social, load)
 tests/            unit tests for every metric and every DQ rule
 docs/             methodology and metrics (methodik.md, English: methodik.en.md) and generated graphics

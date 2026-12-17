@@ -1,4 +1,4 @@
-"""Social-Media-Grafiken (X-Thread, GitHub-Vorschaubild) nach output/social/.
+"""Social-Media-Grafiken (16:9) und GitHub-Vorschaubild nach output/social/.
 
 Voraussetzung: etl.py ist gelaufen (liest die Tabellen aus output/ und die Events aus dem
 Cache in data/cache/ – kein Netzwerkzugriff).
@@ -26,13 +26,13 @@ def main() -> None:
     verlauf = kennzahlen.xg_verlauf(events, spiel["match_id"])
 
     ziel = social.SOCIAL_DIR
-    social.thread_saison(uebersicht, ziel / "x_1_saison.png")
-    social.thread_spaete_tore(tore, spiele, ziel / "x_2_spaete_tore.png")
-    social.thread_aufbau(aktionen, AUFBAU_LINKS, AUFBAU_RECHTS, ziel / "x_3_aufbau.png")
-    social.thread_pressing(vergleich, vergleich_spiele, ziel / "x_4_pressing.png")
+    social.bild_saison(uebersicht, ziel / "social_1_saison.png")
+    social.bild_spaete_tore(tore, spiele, ziel / "social_2_spaete_tore.png")
+    social.bild_aufbau(aktionen, AUFBAU_LINKS, AUFBAU_RECHTS, ziel / "social_3_aufbau.png")
+    social.bild_pressing(vergleich, vergleich_spiele, ziel / "social_4_pressing.png")
     namen = lies("spielerprofile").set_index("player_id")["anzeigename"].to_dict()
-    social.thread_spiel(spiel, verlauf, vergleich_spiele[vergleich_spiele["match_id"] == spiel["match_id"]],
-                        namen, ziel / "x_5_bayern.png")
+    social.bild_spiel(spiel, verlauf, vergleich_spiele[vergleich_spiele["match_id"] == spiel["match_id"]],
+                        namen, ziel / "social_5_bayern.png")
     social.social_preview(uebersicht, ziel / "social_preview.png")
     plt.close("all")
     print(f"Social-Media-Grafiken in {ziel.relative_to(config.PROJEKT_DIR)}/: "

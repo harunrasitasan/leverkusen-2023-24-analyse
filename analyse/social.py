@@ -1,4 +1,4 @@
-"""Grafiken für Social Media (X-Thread, GitHub-Vorschaubild), alle auf Englisch.
+"""Grafiken für Social Media (16:9) und das GitHub-Vorschaubild, alle auf Englisch.
 
 Die Bilder landen in output/social/ und werden nicht versioniert. Alle Zahlen kommen aus
 den Tabellen der Pipeline (output/*.csv bzw. kennzahlen.xg_verlauf), nichts ist fest
@@ -24,15 +24,15 @@ SOCIAL_DIR = config.OUTPUT_DIR / "social"
 HANDLE = "github.com/harunrasitasan"
 FARBE_DUNKEL = "#3a3a3a"            # zweite Farbe für Leverkusen-Spieler (Ballführungen)
 
-# Thread-Bilder: 16 × 9 Zoll bei 100 dpi = 1600 × 900 px
-THREAD_GROESSE, THREAD_DPI = (16, 9), 100
+# Bilder im Format 16:9: 16 × 9 Zoll bei 100 dpi = 1600 × 900 px
+BILD_GROESSE, BILD_DPI = (16, 9), 100
 # Social-Preview für GitHub: 1280 × 640 px, Inhalte mit mindestens 40 px Rand
 PREVIEW_GROESSE, PREVIEW_DPI, PREVIEW_RAND_PX = (12.8, 6.4), 100, 40
 
 
 def _figur(titel: str, untertitel: str, zusatz: str = "") -> plt.Figure:
-    """Leere Thread-Grafik mit Überschrift (Kernaussage), Unterzeile und Fußzeile."""
-    fig = plt.figure(figsize=THREAD_GROESSE)
+    """Leere 16:9-Grafik mit Überschrift (Kernaussage), Unterzeile und Fußzeile."""
+    fig = plt.figure(figsize=BILD_GROESSE)
     _passend(fig, fig.text(0.04, 0.94, titel, fontsize=36, color=TEXT, fontweight="bold",
                            ha="left", va="top"))
     _passend(fig, fig.text(0.04, 0.855, untertitel, fontsize=19, color=TEXT_GRAU, ha="left", va="top"))
@@ -55,7 +55,7 @@ def _minute(zeit: float) -> str:
     return f"90+{m - 90}'" if m > 90 else f"{m}'"
 
 
-def _speichern(fig: plt.Figure, pfad: Path, dpi: int = THREAD_DPI) -> plt.Figure:
+def _speichern(fig: plt.Figure, pfad: Path, dpi: int = BILD_DPI) -> plt.Figure:
     pfad.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(pfad, dpi=dpi, facecolor="white")      # ohne bbox_inches: feste Pixelgröße
     return fig
@@ -96,7 +96,7 @@ def _xg_balken(ax, uebersicht: pd.DataFrame, schrift: float = 15) -> None:
 
 # --- 1. Saisonüberblick ----------------------------------------------------------------
 
-def thread_saison(uebersicht: pd.DataFrame, pfad: Path) -> plt.Figure:
+def bild_saison(uebersicht: pd.DataFrame, pfad: Path) -> plt.Figure:
     """Bild 1: Bilanz und xG-Differenz je Spieltag (Grundlage: Titelbild)."""
     with in_sprache("en"):
         b = _bilanz(uebersicht)
@@ -124,7 +124,7 @@ def thread_saison(uebersicht: pd.DataFrame, pfad: Path) -> plt.Figure:
 
 # --- 2. Späte Tore ---------------------------------------------------------------------
 
-def thread_spaete_tore(tore: pd.DataFrame, spiele: pd.DataFrame, pfad: Path) -> plt.Figure:
+def bild_spaete_tore(tore: pd.DataFrame, spiele: pd.DataFrame, pfad: Path) -> plt.Figure:
     """Bild 2: Alle Spiele mit späten Toren (ab config.SCHLUSSPHASE_AB_MINUTE), je Tor ein Punkt
     auf der Minutenachse; rot = Tor hat Punkte gebracht. Rechts die Punkte je Spiel."""
     with in_sprache("en"):
@@ -177,7 +177,7 @@ def thread_spaete_tore(tore: pd.DataFrame, spiele: pd.DataFrame, pfad: Path) -> 
 
 # --- 3. Aufbau -------------------------------------------------------------------------
 
-def thread_aufbau(aktionen: pd.DataFrame, links: str, rechts: str, pfad: Path) -> plt.Figure:
+def bild_aufbau(aktionen: pd.DataFrame, links: str, rechts: str, pfad: Path) -> plt.Figure:
     """Bild 3: Progressive Pässe von ``links`` und progressive Ballführungen von ``rechts``
     (Spielername enthält den Text) auf einem Spielfeld, Spielrichtung nach rechts."""
     with in_sprache("en"):
@@ -219,7 +219,7 @@ def thread_aufbau(aktionen: pd.DataFrame, links: str, rechts: str, pfad: Path) -
 
 # --- 4. Pressing -----------------------------------------------------------------------
 
-def thread_pressing(vergleich: pd.DataFrame, vergleich_spiele: pd.DataFrame, pfad: Path) -> plt.Figure:
+def bild_pressing(vergleich: pd.DataFrame, vergleich_spiele: pd.DataFrame, pfad: Path) -> plt.Figure:
     """Bild 4: Pressing ballbesitzbereinigt (je 100 Gegnerpässe, PPDA) gegen die Gegner,
     dazu die absoluten Pressures als Einordnung."""
     with in_sprache("en"):
@@ -249,12 +249,12 @@ def thread_pressing(vergleich: pd.DataFrame, vergleich_spiele: pd.DataFrame, pfa
                     color=TEXT, fontweight="bold")
             ax.text(0.5, 1.06, hinweis, transform=ax.transAxes, ha="center", va="top", fontsize=15,
                     color=TEXT_GRAU)
-        return _speichern(fig, pfad, THREAD_DPI)
+        return _speichern(fig, pfad, BILD_DPI)
 
 
 # --- 5. Einzelspiel --------------------------------------------------------------------
 
-def thread_spiel(spiel: pd.Series, verlauf: pd.DataFrame, werte: pd.DataFrame, namen: dict,
+def bild_spiel(spiel: pd.Series, verlauf: pd.DataFrame, werte: pd.DataFrame, namen: dict,
                  pfad: Path) -> plt.Figure:
     """Bild 5: xG-Verlauf eines Spiels mit Toren, daneben Passanteil, Schüsse und xG beider Teams.
 

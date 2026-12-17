@@ -47,19 +47,19 @@ def test_bilanz_aus_spielen_gezaehlt():
     assert b["xg_diff_je_spiel"] == pytest.approx(2.0 / 3)
 
 
-def test_thread_saison(tmp_path):
-    fig = social.thread_saison(_uebersicht(), tmp_path / "s.png")
+def test_bild_saison(tmp_path):
+    fig = social.bild_saison(_uebersicht(), tmp_path / "s.png")
     _pruefe_bild(fig, tmp_path / "s.png")
     assert "Unbeaten in 3 matches – more xG in 2 of them" in _texte(fig)
     assert "2-1-0" in _texte(fig) and "+0.67" in _texte(fig)
 
 
-def test_thread_spaete_tore(tmp_path):
+def test_bild_spaete_tore(tmp_path):
     tore = pd.DataFrame({"match_id": [1, 1, 2, 2], "period": [2, 2, 2, 2], "minute": [85, 92, 93, 91],
                          "richtung": [1, 1, 1, -1], "punktwert": [0, 0, 2, -2],
                          "spaet": [True, True, True, True]})
     spiele = _uebersicht()[["match_id", "spieltag", "gegner", "heim", "tore", "gegentore"]]
-    fig = social.thread_spaete_tore(tore, spiele, tmp_path / "t.png")
+    fig = social.bild_spaete_tore(tore, spiele, tmp_path / "t.png")
     _pruefe_bild(fig, tmp_path / "t.png")
     texte = _texte(fig)
     assert "3 goals from the 80th minute on – worth 2 points" in texte
@@ -67,13 +67,13 @@ def test_thread_spaete_tore(tmp_path):
     assert "+2 pts" in texte
 
 
-def test_thread_aufbau(tmp_path):
+def test_bild_aufbau(tmp_path):
     aktionen = pd.DataFrame({
         "spieler": ["Alejandro Grimaldo García"] * 3 + ["Jeremie Frimpong"] * 2 + ["Andere"],
         "typ": ["Pass", "Pass", "Carry", "Carry", "Pass", "Pass"],
         "progressiv": [True, True, True, True, True, True],
         "x": [50] * 6, "y": [10, 10, 10, 70, 70, 40], "end_x": [80] * 6, "end_y": [10, 10, 10, 70, 70, 40]})
-    fig = social.thread_aufbau(aktionen, "Grimaldo", "Frimpong", tmp_path / "a.png")
+    fig = social.bild_aufbau(aktionen, "Grimaldo", "Frimpong", tmp_path / "a.png")
     _pruefe_bild(fig, tmp_path / "a.png")
     texte = _texte(fig)
     assert "Grimaldo's progressive passes (red), Frimpong's progressive carries (grey)" in texte
@@ -81,18 +81,18 @@ def test_thread_aufbau(tmp_path):
     assert [t.get_text() for t in fig.texts if t.get_text() in {"2", "1"}] == ["2", "1"]
 
 
-def test_thread_pressing(tmp_path):
+def test_bild_pressing(tmp_path):
     vergleich = pd.DataFrame({"kennzahl": ["pressures_je_100", "ballgewinne_je_100", "ppda"],
                               "team": [35.26, 9.81, 13.79], "gegner": [29.05, 4.945, 17.51]})
     spiele = pd.DataFrame({"seite": ["team", "gegner", "team"], "pressures": [100, 3000, 50]})
-    fig = social.thread_pressing(vergleich, spiele, tmp_path / "p.png")
+    fig = social.bild_pressing(vergleich, spiele, tmp_path / "p.png")
     _pruefe_bild(fig, tmp_path / "p.png")
     texte = _texte(fig)
     assert "(3,000 vs 150 pressures)" in texte
     assert {"35.3", "29.1", "9.8", "4.9", "13.8", "17.5"} <= set(texte.split())
 
 
-def test_thread_spiel(tmp_path):
+def test_bild_spiel(tmp_path):
     spiel = _uebersicht().iloc[0].copy()
     werte = pd.DataFrame({"seite": ["team", "gegner"], "team_name": [config.TEAM, "Bayern Munich"],
                           "passanteil": [0.382, 0.618], "schuesse": [14, 9], "xg": [1.03, 0.62]})
@@ -100,7 +100,7 @@ def test_thread_spiel(tmp_path):
                             "zeit": [17.5, 50.0, 94.2], "zeit_fortlaufend": [17.5, 52.0, 96.0],
                             "player": ["Alejandro Grimaldo García", "B", "C"], "xg": [0.4, 0.1, 0.3],
                             "tor": [True, False, True], "xg_kumuliert": [0.4, 0.1, 0.7]})
-    fig = social.thread_spiel(spiel, verlauf, werte, {7: "Álex Grimaldo"}, tmp_path / "b.png")
+    fig = social.bild_spiel(spiel, verlauf, werte, {7: "Álex Grimaldo"}, tmp_path / "b.png")
     _pruefe_bild(fig, tmp_path / "b.png")
     texte = _texte(fig)
     assert "3:0 against Bayern Munich with only 38% of the passes" in texte
